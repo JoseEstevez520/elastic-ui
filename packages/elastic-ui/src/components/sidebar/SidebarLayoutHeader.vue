@@ -13,7 +13,8 @@ import SidebarToggle from './SidebarToggle.vue'
  *
  * Put it first in the page's column, with what goes on its left (breadcrumbs) in the default slot
  * and what goes on its right (search, theme) in `end`. When the layout goes bare it folds up out
- * of the way, its content first and then its room, and comes back the way it went.
+ * of the way, its content first and then its room, and comes back the way it went. Open, it
+ * doesn't clip: a menu or a popover in either slot opens below it.
  */
 const props = defineProps<{
   /** What scrolls, when it is not the page: an element, or a selector for it. */
@@ -62,10 +63,11 @@ onBeforeUnmount(() => {
     :inert="sidebar.bare.value"
     :class="
       cn(
-        'sticky top-0 z-30 flex items-center gap-3 overflow-hidden px-4',
+        'sticky top-0 z-30 flex items-center gap-3 px-4',
         'bg-[color:var(--page-header-bg,var(--color-bg))] motion-reduce:transition-none',
+        // Clipped only while folded: open, a menu or a popover in it opens past its bottom edge.
         sidebar.bare.value
-          ? 'h-0 opacity-0 transition-[height,opacity,box-shadow] duration-[300ms,100ms,300ms] [transition-delay:100ms,0ms,0ms]'
+          ? 'h-0 overflow-hidden opacity-0 transition-[height,opacity,box-shadow] duration-[300ms,100ms,300ms] [transition-delay:100ms,0ms,0ms]'
           : 'h-14 opacity-100 transition-[height,opacity,box-shadow] duration-[450ms,200ms,300ms] [transition-delay:0ms,200ms,0ms]',
         // A hairline, not a shadow, and only once the page has moved under it.
         scrolled && !seamless ? 'shadow-[0_1px_0_var(--color-border)]' : 'shadow-[0_1px_0_transparent]',
