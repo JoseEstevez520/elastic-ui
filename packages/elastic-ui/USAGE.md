@@ -324,6 +324,8 @@ When the question is simpler than a chart's axes, a part of its own answers it:
 
 **Written elsewhere** (by a model, by a student), a drawing or a piece is shown so it can do no harm: an SVG with `DiagramImage`, as an image that runs nothing; interactive HTML with `SandboxFrame`, in a frame with no way to the page or the network, as tall as what it holds. Both take the theme's tokens and follow its changes. Never put such markup in the page itself (`v-html`).
 
+The frame hides its outer vertical scrollbar while following the content height; scrollable areas inside the piece keep their own scrolling. If viewport-dependent content grows in a loop, the frame stops resizing and restores outer scrolling.
+
 A piece in a `SandboxFrame` can be plain HTML or be made of the library's own parts:
 
 - **Plain HTML** (`html`) for what needs no parts: a canvas, a drawing that moves, a few native fields. Plain buttons and fields already take the library's look, and it loads nothing.

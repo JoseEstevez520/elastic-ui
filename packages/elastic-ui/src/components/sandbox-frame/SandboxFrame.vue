@@ -4,7 +4,7 @@ import { useEventListener } from '../../composables/useEventListener'
 import { useThemeTokens } from '../../composables/useThemeTokens'
 import { cn } from '../../utils/cn'
 import { useLabels } from '../../utils/labels'
-import { FRAME_HEIGHT, FRAME_THEME, frameDocument, pieceDocument, runtimeAddress, themeSheet } from './sandbox-frame.document'
+import { FRAME_HEIGHT, FRAME_SCROLL, FRAME_THEME, frameDocument, pieceDocument, runtimeAddress, themeSheet } from './sandbox-frame.document'
 
 /**
  * An interactive piece written elsewhere (by a model, by a student), its HTML run in a frame of
@@ -74,6 +74,7 @@ let following = true
 watch(srcdoc, () => {
   loaded.value = false
   growth = []
+  contentHeight.value = undefined
   following = true
 })
 useEventListener<MessageEvent>(
@@ -86,7 +87,10 @@ useEventListener<MessageEvent>(
     if (contentHeight.value !== undefined && height > contentHeight.value) {
       const now = performance.now()
       growth = [...growth.filter((t) => now - t < 1000), now]
-      if (growth.length > 8) following = false
+      if (growth.length > 8) {
+        following = false
+        frame.value.contentWindow?.postMessage({ type: FRAME_SCROLL }, '*')
+      }
     }
     contentHeight.value = height
   },

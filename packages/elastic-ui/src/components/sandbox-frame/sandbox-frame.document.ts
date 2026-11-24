@@ -2,6 +2,7 @@ import { diagramSheet } from '../diagram/diagram.sheet'
 
 /** What the frame says to the page, and the page to the frame. */
 export const FRAME_HEIGHT = 'elastic-ui:frame-height'
+export const FRAME_SCROLL = 'elastic-ui:frame-scroll'
 export const FRAME_THEME = 'elastic-ui:frame-theme'
 
 // No network from inside: only its own inline code and data URLs. First in its head, before
@@ -33,7 +34,9 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 const SCRIPT = `(() => {
   const theme = document.getElementById('elastic-ui-theme')
   addEventListener('message', (e) => {
-    if (e.source === parent && e.data && e.data.type === '${FRAME_THEME}') theme.textContent = e.data.css
+    if (e.source !== parent || !e.data) return
+    if (e.data.type === '${FRAME_THEME}') theme.textContent = e.data.css
+    if (e.data.type === '${FRAME_SCROLL}') document.documentElement.style.overflowY = 'auto'
   })
   let last = -1
   const report = () => {
@@ -71,7 +74,7 @@ export function frameDocument(html: string, theme: string, bare = false) {
 const head = (theme: string, base: string, runtime?: string) =>
   `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy(runtime)}">` +
   `<meta name="viewport" content="width=device-width, initial-scale=1">` +
-  `<style id="elastic-ui-theme">${theme}</style><style>${base}${diagramSheet}</style><script>${SCRIPT}</script>`
+  `<style id="elastic-ui-theme">${theme}</style><style>html { overflow-y: hidden; }${base}${diagramSheet}</style><script>${SCRIPT}</script>`
 
 /**
  * The runtime's address as the policy and the script take it: absolute (the frame has no origin

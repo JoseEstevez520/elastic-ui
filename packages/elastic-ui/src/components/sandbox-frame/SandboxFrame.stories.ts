@@ -19,6 +19,7 @@ const GROWS = `
   <p>Each row makes it taller; the frame follows, and never scrolls inside.</p>
   <button id="add">Add a row</button> <button id="remove">Remove one</button>
   <ul id="list"></ul>
+  <div style="max-height: 80px; overflow-y: auto"><p>Scrollable history</p><p>First request</p><p>Second request</p><p>Third request</p></div>
   <script>
     const list = document.getElementById('list')
     document.getElementById('add').onclick = () => list.insertAdjacentHTML('beforeend', '<li>Row ' + (list.children.length + 1) + '</li>')
