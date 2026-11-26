@@ -149,6 +149,7 @@ function addStyles() {
 
 function showError(target: Element, error: unknown) {
   console.error(error)
+  window.dispatchEvent(new ErrorEvent('error', { message: error instanceof Error ? error.message : String(error) }))
   const message = document.createElement('p')
   message.style.color = 'var(--color-danger)'
   message.textContent = `This piece could not run: ${error instanceof Error ? error.message : String(error)}`

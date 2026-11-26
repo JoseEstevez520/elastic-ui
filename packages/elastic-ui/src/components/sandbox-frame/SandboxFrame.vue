@@ -4,7 +4,7 @@ import { useEventListener } from '../../composables/useEventListener'
 import { useThemeTokens } from '../../composables/useThemeTokens'
 import { cn } from '../../utils/cn'
 import { useLabels } from '../../utils/labels'
-import { FRAME_HEIGHT, FRAME_SCROLL, FRAME_THEME, frameDocument, pieceDocument, runtimeAddress, themeSheet } from './sandbox-frame.document'
+import { FRAME_ERROR, FRAME_HEIGHT, FRAME_SCROLL, FRAME_THEME, frameDocument, pieceDocument, runtimeAddress, themeSheet } from './sandbox-frame.document'
 
 /**
  * An interactive piece written elsewhere (by a model, by a student), its HTML run in a frame of
@@ -38,6 +38,11 @@ const props = withDefaults(
   }>(),
   { height: 160, bare: false },
 )
+
+const emit = defineEmits<{
+  /** A compile, runtime or unhandled promise error reported by this frame. */
+  error: [message: string]
+}>()
 
 const frame = useTemplateRef<HTMLIFrameElement>('frame')
 const tokens = useThemeTokens()
@@ -81,7 +86,12 @@ useEventListener<MessageEvent>(
   () => window,
   'message',
   (e) => {
-    if (!frame.value || e.source !== frame.value.contentWindow || e.data?.type !== FRAME_HEIGHT) return
+    if (!frame.value || e.source !== frame.value.contentWindow) return
+    if (e.data?.type === FRAME_ERROR && typeof e.data.message === 'string') {
+      emit('error', e.data.message.slice(0, 500))
+      return
+    }
+    if (e.data?.type !== FRAME_HEIGHT) return
     const height = Number(e.data.height)
     if (!following || !Number.isFinite(height) || height <= 0) return
     if (contentHeight.value !== undefined && height > contentHeight.value) {

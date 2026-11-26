@@ -326,6 +326,8 @@ When the question is simpler than a chart's axes, a part of its own answers it:
 
 The frame hides its outer vertical scrollbar while following the content height; scrollable areas inside the piece keep their own scrolling. If viewport-dependent content grows in a loop, the frame stops resizing and restores outer scrolling.
 
+Listen to `@error="onPieceError"` to record compile errors, Vue runtime errors and unhandled promise failures. The event carries a message of at most 500 characters and is accepted only from this frame.
+
 A piece in a `SandboxFrame` can be plain HTML or be made of the library's own parts:
 
 - **Plain HTML** (`html`) for what needs no parts: a canvas, a drawing that moves, a few native fields. Plain buttons and fields already take the library's look, and it loads nothing.

@@ -1,6 +1,7 @@
 import { diagramSheet } from '../diagram/diagram.sheet'
 
 /** What the frame says to the page, and the page to the frame. */
+export const FRAME_ERROR = 'elastic-ui:frame-error'
 export const FRAME_HEIGHT = 'elastic-ui:frame-height'
 export const FRAME_SCROLL = 'elastic-ui:frame-scroll'
 export const FRAME_THEME = 'elastic-ui:frame-theme'
@@ -32,6 +33,9 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 // content's: the root's own box, or the body's content where the piece pins the root to the frame
 // (`height: 100%`), so it grows and shrinks with what it holds.
 const SCRIPT = `(() => {
+  const reportError = (message) => parent.postMessage({ type: '${FRAME_ERROR}', message: String(message || 'The piece could not run').slice(0, 500) }, '*')
+  addEventListener('error', (event) => reportError(event.message || 'A script could not load'), true)
+  addEventListener('unhandledrejection', (event) => reportError(event.reason && event.reason.message || event.reason))
   const theme = document.getElementById('elastic-ui-theme')
   addEventListener('message', (e) => {
     if (e.source !== parent || !e.data) return
@@ -99,7 +103,7 @@ export function pieceDocument(piece: string, theme: string, runtime: string | un
   const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
   const mount =
     `if (window.ElasticUiSandbox) ElasticUiSandbox.mount(${json(piece)}, { labels: ${json(labels)} });` +
-    `else document.getElementById('app').textContent = 'The library\\'s runtime could not be loaded.'`
+    `else throw new Error('The library runtime could not be loaded.')`
   return (
     `<!doctype html><html${bare ? ' data-bare' : ''}><head>${head(theme, '', runtime)}` +
     (runtime ? `<script src="${runtime}"></script>` : '') +

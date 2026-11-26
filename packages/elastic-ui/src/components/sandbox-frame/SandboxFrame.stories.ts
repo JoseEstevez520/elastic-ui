@@ -234,3 +234,8 @@ export default { components: { Button }, setup() { return { n: ref(0) } } }
 </style>`,
   },
 }
+
+/** Consumers can record the error without replacing the surrounding page. */
+export const RuntimeError: Story = {
+  args: { html: '<button onclick="throw new Error(\'Counter failed\')">Trigger error</button>', label: 'An error reported to the host' },
+}
