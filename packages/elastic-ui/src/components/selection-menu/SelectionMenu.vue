@@ -12,10 +12,17 @@ import { selectionBandClass, selectionBarClass } from './selection-menu.variants
  * actions above it. Put the text in the default slot and SelectionMenuItems in `actions`.
  *
  * The native selection is let go once taken, so only one band shows; a Copy action covers what
- * it was for.
+ * it was for. With `native`, neither the range nor its highlight is changed; Copy and the
+ * browser's own selection interactions keep working. `select` also gives a cloned Range for
+ * a virtual popover anchor.
  */
-const props = defineProps<{ label?: string; class?: HTMLAttributes['class'] }>()
-const emit = defineEmits<{ select: [text: string] }>()
+const props = defineProps<{
+  label?: string
+  /** Preserve the browser's exact selection and its native highlight. */
+  native?: boolean
+  class?: HTMLAttributes['class']
+}>()
+const emit = defineEmits<{ select: [text: string, range: Range] }>()
 
 const root = useTemplateRef<HTMLElement>('root')
 const bar = useTemplateRef<HTMLElement>('bar')
@@ -23,6 +30,8 @@ const range = shallowRef<Range>()
 const text = computed(() => range.value?.toString().trim() ?? '')
 const bands = ref<Line[]>([])
 const place = ref<{ left: number; top: number }>()
+// Portalled actions remain part of the popover whose text supplied their selection.
+const owner = computed(() => root.value?.closest<HTMLElement>('[data-elastic-popover]')?.dataset.elasticPopover)
 
 // The band sits a little past the text on every side.
 const PAD_X = 4
@@ -30,6 +39,8 @@ const PAD_Y = 2
 // Room kept between the bar and the text, and from the screen's edges.
 const GAP = 8
 const EDGE = 12
+
+defineExpose({ clear })
 
 function clear() {
   range.value = undefined
@@ -44,18 +55,18 @@ function take() {
   const live = selection.getRangeAt(0)
   if (!root.value?.contains(live.commonAncestorContainer)) return
   const taken = live.cloneRange()
-  expandToWords(taken)
+  if (!props.native) expandToWords(taken)
   if (!taken.toString().trim()) return
-  selection.removeAllRanges()
+  if (!props.native) selection.removeAllRanges()
   range.value = taken
-  emit('select', taken.toString().trim())
+  emit('select', taken.toString().trim(), taken.cloneRange())
   measure()
 }
 
 // Over the selection, centred on it and kept on screen; below it when there is no room above.
 async function measure() {
   if (!range.value) return
-  bands.value = lines(range.value)
+  bands.value = props.native ? [] : lines(range.value)
   await nextTick()
   const box = range.value.getBoundingClientRect()
   const size = bar.value?.getBoundingClientRect()
@@ -87,10 +98,11 @@ useEventListener<PointerEvent>(() => document, 'pointerdown', (event) => {
 function onKeyup(event: KeyboardEvent) {
   if (event.key === 'Shift') take()
 }
+useEventListener<KeyboardEvent>(() => document, 'keyup', onKeyup)
 </script>
 
 <template>
-  <div ref="root" :aria-label="label" :class="cn('relative', props.class)" @pointerup="take" @keyup="onKeyup">
+  <div ref="root" :aria-label="label" :class="cn('relative', props.class)" @pointerup="take">
     <slot />
   </div>
 
@@ -112,9 +124,11 @@ function onKeyup(event: KeyboardEvent) {
       <div
         ref="bar"
         role="toolbar"
+        :data-selection-owner="owner"
         :aria-label="`Actions for “${text}”`"
         :class="selectionBarClass"
         :style="place ? { left: `${place.left}px`, top: `${place.top}px`, transformOrigin: 'bottom center' } : { visibility: 'hidden' }"
+        @mousedown.prevent
       >
         <slot name="actions" :text="text" :clear="clear" />
       </div>

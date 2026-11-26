@@ -60,3 +60,19 @@ export const NearTop: Story = {
       </SelectionMenu>`,
   }),
 }
+
+
+/** Exact browser selection, with two icon actions and no separator. */
+export const Native: Story = {
+  render: () => ({
+    components: { SelectionMenu, SelectionMenuItem },
+    setup: () => ({ icons }),
+    template: `<SelectionMenu native class="max-w-xl pt-16">
+      <p>Select part of a word or several lines. The browser keeps the exact range and highlight.</p>
+      <template #actions>
+        <SelectionMenuItem :icon="icons.Sparkles" aria-label="Explain" title="Explain" @mousedown.prevent />
+        <SelectionMenuItem :icon="icons.MessageSquare" aria-label="Ask in chat" title="Ask in chat" @mousedown.prevent />
+      </template>
+    </SelectionMenu>`,
+  }),
+}

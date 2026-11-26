@@ -23,3 +23,17 @@ export const popoverContentClass = [
  * beside a sliver of page.
  */
 export const popoverFluidClass = 'max-sm:w-[calc(100vw_-_2rem)]'
+
+/**
+ * `morph`: the panel smoothly transitions its width and measured height when its content changes
+ * (for example, expanding a glance into a full view), while its inner body lays out at the target
+ * width right away so text never reflows frame by frame.
+ */
+export const popoverMorphContentClass = [
+  'p-0 overflow-x-hidden',
+  'transition-[width,height] duration-300 ease-emphasized motion-reduce:transition-none',
+]
+
+export const popoverMorphBodyClass = [
+  'w-[min(var(--popover-width,18rem),var(--reka-popover-content-available-width,calc(100vw_-_2rem)))] p-4',
+]

@@ -20,5 +20,6 @@ export const selectionBarClass = [
 export const selectionItemClass = [
   'flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 whitespace-nowrap',
   'text-fg-secondary transition-colors duration-150 hover:bg-bg-muted hover:text-fg',
+  'disabled:pointer-events-none disabled:opacity-45',
   'focus-ring-inset',
 ]

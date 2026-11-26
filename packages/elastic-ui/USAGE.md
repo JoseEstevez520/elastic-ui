@@ -425,3 +425,19 @@ Not a template to fill: a page is composed from what it has to say. What the bes
 
 - **What scrolls.** Sticky parts and TableOfContents follow the window by default. If your layout scrolls a `<main>` instead, pass it to TableOfContents as `scroller`, or let the window scroll.
 
+
+
+### Native text selection and virtual popovers
+
+`SelectionMenu native` keeps the exact browser selection, without snapping, replacing the
+highlight, or clearing its Range. Its `select` event receives `(text, range)`, with a cloned
+DOM Range. Use icon-only `SelectionMenuItem`s with `aria-label` and `title` for a short action
+bar; there is no separator by default. Put `@mousedown.prevent` on actions that must preserve
+the native selection while pressed. Ordinary selection copying remains available.
+
+`PopoverAnchor :reference="range"` anchors a Popover to a DOM Range or another virtual
+reference with `getBoundingClientRect()`. This is useful when acting on a selection rather
+than on a trigger button. Add `morph` on `PopoverContent` when the panel grows between states
+(such as expanding a brief glance into a wider view) so width and height animate smoothly
+without reflowing text mid-transition. The app owns the selected content and requests; Popover
+owns placement, collision handling, Escape and the floating surface.
