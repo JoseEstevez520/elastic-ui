@@ -177,6 +177,9 @@ export const defaultLabels = {
   assistant: 'Assistant',
   expand: 'Expand',
   collapse: 'Collapse',
+  // Quiz: what a picked option says to screen readers.
+  answerRight: 'Right',
+  answerWrong: 'Not this one',
 }
 
 export type Labels = typeof defaultLabels

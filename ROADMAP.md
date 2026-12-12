@@ -25,6 +25,7 @@ Released as `v0.3.1`, on npm as `@joseestevez/vue-elastic-ui`. Around sixty publ
 - **Content** — Card, Badge, Status, FolderIcon, Logo, Marquee, Callout, AnimatedList, Table, DescriptionList, Stat, Chart, RankedList, Heatmap, StateStrip, ImageRegions, ActivityGrid, Empty, Progress, Separator, Avatar, Timeline, Timetable, Diagram & its parts, SandboxFrame
 - **Portfolio** — PageCard, ImageView, Figure, Gallery, Carousel, Glow, Glass, Liquid
 - **Text and code** — TextMorph, StatusText, TruncatedText, IconMorph, Prose, Markdown, CodeBlock, CodeDiff, CodeWalkthrough, TerminalReplay
+- **Learning** — Quiz & QuizOption (a question with one right answer, each option with its reason; with a CodeBlock above, a prediction)
 - **AI** — Chat, ChatMorph, ChatProposal, Aurora, AgentReplay, ImageReveal, ComposeMorph
 
 ## Next · polish, and many more parts
