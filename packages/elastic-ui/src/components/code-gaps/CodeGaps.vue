@@ -23,8 +23,8 @@ const props = defineProps<{
 defineSlots<{
   default?(): unknown
   /** The reason under the verdict, for a project that writes it with more than text; gets the
-   *  first wrong gap's name and its `why`. */
-  why?(props: { name: string; why: string }): unknown
+   *  first wrong gap (`gap`, its name) and its `why`. */
+  why?(props: { gap: string; why: string }): unknown
 }>()
 
 const emit = defineEmits<{
@@ -83,7 +83,7 @@ const reasonName = computed(() => (firstWrong.value >= 0 ? gaps.value[firstWrong
           <CheckIcon v-if="allRight" class="size-4" aria-hidden="true" />
           <XIcon v-else class="size-4" aria-hidden="true" />{{ verdict }}
         </span>
-        <span v-if="reason" :key="reason" class="basis-full animate-blur-in text-fg-secondary"><slot name="why" :name="reasonName" :why="reason">{{ reason }}</slot></span>
+        <span v-if="reason" :key="reason" class="basis-full animate-blur-in text-fg-secondary"><slot name="why" :gap="reasonName" :why="reason">{{ reason }}</slot></span>
       </template>
       <Button v-if="!allRight" type="submit" size="sm" class="ml-auto">{{ checkLabel ?? labels.check }}</Button>
     </div>
