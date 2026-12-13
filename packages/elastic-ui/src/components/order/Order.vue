@@ -12,8 +12,9 @@ import { quizOptionVariants } from '../quiz/quiz.variants'
 
 /**
  * Steps to put in order. They are given in the right order and shown shuffled; the student moves
- * them by their grip (or Alt with the arrows) and checks. The ones in their place settle and stay;
- * a wrong one is marked, with the first one's reason, until it is moved. Each step's content is
+ * them by their grip (or Alt with the arrows) and checks. The ones in their place settle and stay,
+ * in the success tint; a wrong one keeps its tray and only its number and a cross turn red (a list
+ * of red rows says nothing more and weighs a lot), with the first one's reason, until it is moved. Each step's content is
  * the `default` slot, its reason the `why` slot, both given the step's value.
  */
 const props = defineProps<{
@@ -95,13 +96,17 @@ const state = (value: string) => (settled.value.has(value) ? 'right' : wrong.val
         :index="index"
         :parent-id="null"
         handle
-        :class="cn(quizOptionVariants({ state: state(value) }), 'flex items-start gap-3 px-4 py-2.5')"
+        :class="cn(quizOptionVariants({ state: state(value) === 'right' ? 'right' : 'idle' }), 'flex items-start gap-3 px-4 py-2.5')"
       >
         <span
           aria-hidden="true"
           :class="cn(
             'mt-0.5 grid size-6 flex-none place-items-center rounded-full font-mono text-meta tabular-nums',
-            state(value) === 'right' ? 'bg-success text-bg' : 'bg-[color:var(--color-bg-inset)] text-fg-secondary',
+            state(value) === 'right'
+              ? 'bg-success text-bg'
+              : state(value) === 'wrong'
+                ? 'bg-[color:color-mix(in_oklab,var(--color-danger)_18%,var(--color-bg-subtle))] text-danger'
+                : 'bg-[color:var(--color-bg-inset)] text-fg-secondary',
           )"
         >{{ index + 1 }}</span>
         <span class="min-w-0 flex-1 break-words text-copy text-fg"><slot :value="value" :index="index" /></span>
