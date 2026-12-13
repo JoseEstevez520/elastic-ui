@@ -142,6 +142,8 @@
      first frame through a delay (`backwards`) but not its last: an animation still in effect keeps
      its element a layer of its own, and a page of them weighs on a phone. */
   --animate-blur-in: blur-in 0.45s var(--ease-soft) backwards;
+  /* A wrong answer (QuizOption): a small shake sideways, felt rather than watched. */
+  --animate-quiz-shake: quiz-shake 0.32s var(--ease-emphasized);
 
   /*
    * Floating panels (Popover, and later Select and menus) appear from their trigger: they fade in
@@ -204,6 +206,10 @@
   }
   @keyframes fade-out {
     to { opacity: 0; }
+  }
+  @keyframes quiz-shake {
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
   }
   /* Text typed becoming its tag: it stays put while the pill's surface and room open round it. */
   @keyframes tag-in {
