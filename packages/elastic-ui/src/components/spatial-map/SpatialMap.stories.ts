@@ -47,6 +47,34 @@ type Story = StoryObj<typeof meta>
  * buttons, and zoom right in to turn nodes into cards. Shift-click two nodes to compare them. */
 export const Default: Story = {}
 
+/** Hovering or focusing a node reports its id through `hover`, and `null` when it leaves; ghosts included. */
+export const Hover: Story = {
+  render: () => ({
+    components: { SpatialMap },
+    setup: () => ({
+      regions: NEUROSCIENCE_REGIONS,
+      nodes: NEUROSCIENCE_NODES,
+      edges: NEUROSCIENCE_EDGES,
+      trail: NEUROSCIENCE_TRAIL,
+      focus: 'memory',
+      hovered: ref<string | null>(null),
+    }),
+    template: `
+      <div class="flex flex-col gap-2">
+        <SpatialMap
+          :regions="regions"
+          :nodes="nodes"
+          :edges="edges"
+          :trail="trail"
+          :focus="focus"
+          class="h-[32rem]"
+          @hover="hovered = $event"
+        />
+        <p class="min-h-[1.4em] text-meta text-fg-muted">{{ hovered ?? 'none' }}</p>
+      </div>`,
+  }),
+}
+
 /** The `node` slot draws each mini card at near zoom. */
 export const WithNodeSlot: Story = {
   render: () => ({

@@ -39,6 +39,8 @@ const emit = defineEmits<{
   open: [id: string]
   openGhost: [id: string]
   compare: [pair: [string, string]]
+  /** The node under the pointer or keyboard focus, or `null` when it leaves. */
+  hover: [id: string | null]
 }>()
 
 defineSlots<{
@@ -69,6 +71,26 @@ const regionViews = computed(() =>
 const selected = ref<string[]>([])
 const hoveredEdge = ref<string | null>(null)
 const hoveredNode = ref<string | null>(null)
+
+function setHovered(id: string | null) {
+  if (hoveredNode.value === id) return
+  hoveredNode.value = id
+  emit('hover', id)
+}
+function onNodePointerEnter(node: SpatialNode, e: PointerEvent) {
+  if (e.pointerType === 'touch') return
+  setHovered(node.id)
+}
+function onNodePointerLeave(node: SpatialNode, e: PointerEvent) {
+  if (e.pointerType === 'touch') return
+  if (hoveredNode.value === node.id) setHovered(null)
+}
+function onNodeFocus(node: SpatialNode) {
+  setHovered(node.id)
+}
+function onNodeBlur(node: SpatialNode) {
+  if (hoveredNode.value === node.id) setHovered(null)
+}
 
 const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
 const trailPairs = computed(() => {
@@ -685,10 +707,10 @@ defineExpose({
           class="group pointer-events-auto absolute top-0 left-0 block size-0 cursor-pointer border-0 bg-transparent p-0 text-left outline-none"
           :style="{ transform: `translate(${item.x}px, ${item.y}px)` }"
           @click="onNodeClick(item.node, $event)"
-          @pointerenter="hoveredNode = item.node.id"
-          @pointerleave="hoveredNode === item.node.id && (hoveredNode = null)"
-          @focus="hoveredNode = item.node.id"
-          @blur="hoveredNode === item.node.id && (hoveredNode = null)"
+          @pointerenter="onNodePointerEnter(item.node, $event)"
+          @pointerleave="onNodePointerLeave(item.node, $event)"
+          @focus="onNodeFocus(item.node)"
+          @blur="onNodeBlur(item.node)"
         >
           <span
             aria-hidden="true"
