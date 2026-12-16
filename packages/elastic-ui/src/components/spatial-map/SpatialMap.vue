@@ -68,6 +68,30 @@ const regionViews = computed(() =>
 
 const selected = ref<string[]>([])
 const hoveredEdge = ref<string | null>(null)
+const hoveredNode = ref<string | null>(null)
+
+const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`)
+const trailPairs = computed(() => {
+  const pairs = new Set<string>()
+  for (let i = 1; i < props.trail.length; i++) pairs.add(pairKey(props.trail[i - 1]!, props.trail[i]!))
+  return pairs
+})
+// One curve per pair of points, shared by every edge and trail segment over it, so they never diverge.
+const curves = computed(() => {
+  const positions = layout.value.positions
+  const result = new Map<string, ReturnType<typeof curveBetween>>()
+  const add = (a: string, b: string) => {
+    if (a === b || !positions.has(a) || !positions.has(b)) return
+    const key = pairKey(a, b)
+    if (result.has(key)) return
+    const first = a < b ? a : b
+    const second = a < b ? b : a
+    result.set(key, curveBetween(positions.get(first)!, positions.get(second)!, result.size))
+  }
+  for (const edge of props.edges) add(edge.from, edge.to)
+  for (let i = 1; i < props.trail.length; i++) add(props.trail[i - 1]!, props.trail[i]!)
+  return result
+})
 
 const nodeViews = computed(() =>
   props.nodes.map((node) => {
@@ -92,28 +116,36 @@ interface EdgeView {
   d: string
   mid: SpatialPoint
   style: EdgeStyle
+  onTrail: boolean
 }
 
 const edgeViews = computed(() => {
   const positions = layout.value.positions
   const views: EdgeView[] = []
   props.edges.forEach((edge, index) => {
-    const from = positions.get(edge.from)
-    const to = positions.get(edge.to)
-    if (!from || !to) return
-    const curve = curveBetween(from, to, views.length)
+    if (!positions.has(edge.from) || !positions.has(edge.to)) return
+    const curve = curves.value.get(pairKey(edge.from, edge.to))
+    if (!curve) return
     views.push({
       uid: `${edge.from}|${edge.to}|${edge.kind}|${index}`,
       edge,
       d: curve.d,
       mid: curve.midpoint,
       style: spatialEdgeStyles[edge.kind] ?? spatialEdgeStyles.deeper!,
+      onTrail: trailPairs.value.has(pairKey(edge.from, edge.to)),
     })
   })
   return views
 })
+const drawnEdges = computed(() => edgeViews.value.filter((edge) => !edge.onTrail))
 const labeledEdges = computed(() => edgeViews.value.filter((edge) => edge.edge.label))
-const hoveredEdgeView = computed(() => edgeViews.value.find((edge) => edge.uid === hoveredEdge.value) ?? null)
+const visibleEdgeLabels = computed(() => {
+  const node = hoveredNode.value
+  return labeledEdges.value.filter(
+    (edge) =>
+      edge.uid === hoveredEdge.value || (node !== null && (edge.edge.from === node || edge.edge.to === node)),
+  )
+})
 
 const trailSegments = computed(() => {
   const positions = layout.value.positions
@@ -122,30 +154,11 @@ const trailSegments = computed(() => {
     const from = positions.get(props.trail[i - 1]!)
     const to = positions.get(props.trail[i]!)
     if (!from || !to || (from.x === to.x && from.y === to.y)) continue
-    segments.push({ key: `${i}-${props.trail[i]}`, d: curveBetween(from, to, i).d })
+    const curve = curves.value.get(pairKey(props.trail[i - 1]!, props.trail[i]!))
+    if (!curve) continue
+    segments.push({ key: `${i}-${props.trail[i]}`, d: curve.d })
   }
   return segments
-})
-
-const trailBadges = computed(() => {
-  const positions = layout.value.positions
-  const occurrences = new Map<string, number>()
-  const badges: { key: string; x: number; y: number; dx: number; dy: number; seq: number }[] = []
-  props.trail.forEach((id, index) => {
-    const point = positions.get(id)
-    if (!point) return
-    const occurrence = occurrences.get(id) ?? 0
-    occurrences.set(id, occurrence + 1)
-    badges.push({
-      key: `${id}-${index}`,
-      x: point.x,
-      y: point.y,
-      dx: -26 - (occurrence % 3) * 18,
-      dy: -30 - Math.floor(occurrence / 3) * 18,
-      seq: index + 1,
-    })
-  })
-  return badges
 })
 
 // The camera and the zoom level it implies.
@@ -161,11 +174,49 @@ const markerOpacity = computed(() => smoothstep(0.54, 0.68, camera.k) * (1 - smo
 const cardOpacity = computed(() => smoothstep(0.9, 1, camera.k))
 const labelOpacity = computed(() => 1 - smoothstep(0.54, 0.68, camera.k))
 const inv = computed(() => 1 / camera.k)
-// Trail numbers stay legible up close without towering over a zoomed-out map.
-const badgeScale = computed(() => inv.value * clamp(camera.k, 0.6, 1))
+// Trail numbers stay one screen size at every zoom: readable, never towering over the map.
+const badgeScale = computed(() => inv.value)
 const level = computed<'far' | 'mid' | 'near'>(() =>
   camera.k < 0.62 ? 'far' : camera.k < 0.96 ? 'mid' : 'near',
 )
+
+const trailBadges = computed(() => {
+  const positions = layout.value.positions
+  const occurrences = new Map<string, number>()
+  const badges: { key: string; x: number; y: number; dx: number; dy: number; seq: number }[] = []
+  const k = camera.k
+  props.trail.forEach((id, index) => {
+    const point = positions.get(id)
+    if (!point) return
+    const occurrence = occurrences.get(id) ?? 0
+    occurrences.set(id, occurrence + 1)
+    // Park the badge just outside the node's top-left corner at its current zoom level:
+    // the dot far away, the tile at mid zoom, the whole mini card up close.
+    let offsetX: number
+    let offsetY: number
+    if (level.value === 'near') {
+      offsetX = 110 * k + 15
+      offsetY = 81 * k + 15
+    } else if (level.value === 'mid') {
+      offsetX = 28 * k + 14
+      offsetY = 28 * k + 14
+    } else {
+      offsetX = 5 * k + 14
+      offsetY = 5 * k + 14
+    }
+    offsetX += (occurrence % 3) * 22
+    offsetY += Math.floor(occurrence / 3) * 22
+    badges.push({
+      key: `${id}-${index}`,
+      x: point.x,
+      y: point.y,
+      dx: -offsetX,
+      dy: -offsetY,
+      seq: index + 1,
+    })
+  })
+  return badges
+})
 const worldStyle = computed(() => ({
   transform: `translate3d(${camera.x}px, ${camera.y}px, 0) scale(${camera.k})`,
   '--sm-dot': dotOpacity.value.toFixed(4),
@@ -511,7 +562,7 @@ defineExpose({
     tabindex="0"
     :class="
       cn(
-        'focus-ring-inset relative h-[32rem] w-full touch-none overflow-hidden rounded-[var(--spatial-map-radius,var(--radius-2xl))] bg-bg select-none',
+        'focus-ring-inset relative h-[32rem] w-full touch-none overflow-hidden rounded-[var(--spatial-map-radius,var(--radius-2xl))] bg-bg outline-none select-none',
         props.class,
       )
     "
@@ -571,7 +622,7 @@ defineExpose({
 
       <svg class="pointer-events-none absolute top-0 left-0 size-px overflow-visible" aria-hidden="true">
         <path
-          v-for="edge in edgeViews"
+          v-for="edge in drawnEdges"
           :key="edge.uid"
           :d="edge.d"
           fill="none"
@@ -592,10 +643,15 @@ defineExpose({
           fill="none"
           stroke="transparent"
           stroke-width="16"
+          tabindex="0"
+          :aria-label="edge.edge.label"
           vector-effect="non-scaling-stroke"
+          class="outline-none"
           style="cursor: pointer; pointer-events: stroke"
           @pointerenter="hoveredEdge = edge.uid"
           @pointerleave="hoveredEdge === edge.uid && (hoveredEdge = null)"
+          @focus="hoveredEdge = edge.uid"
+          @blur="hoveredEdge === edge.uid && (hoveredEdge = null)"
         >
           <title>{{ edge.edge.label }}</title>
         </path>
@@ -608,9 +664,10 @@ defineExpose({
           :d="segment.d"
           fill="none"
           stroke="var(--spatial-map-trail, var(--color-accent))"
-          stroke-width="2.4"
+          stroke-width="2.5"
           stroke-linecap="round"
-          stroke-opacity="0.9"
+          stroke-linejoin="round"
+          stroke-opacity="0.85"
           vector-effect="non-scaling-stroke"
         />
       </svg>
@@ -628,6 +685,10 @@ defineExpose({
           class="group pointer-events-auto absolute top-0 left-0 block size-0 cursor-pointer border-0 bg-transparent p-0 text-left outline-none"
           :style="{ transform: `translate(${item.x}px, ${item.y}px)` }"
           @click="onNodeClick(item.node, $event)"
+          @pointerenter="hoveredNode = item.node.id"
+          @pointerleave="hoveredNode === item.node.id && (hoveredNode = null)"
+          @focus="hoveredNode = item.node.id"
+          @blur="hoveredNode === item.node.id && (hoveredNode = null)"
         >
           <span
             aria-hidden="true"
@@ -685,49 +746,51 @@ defineExpose({
             "
             :style="{ opacity: `calc(var(--sm-cd) * ${item.cardOpacity})` }"
           >
-            <span
-              class="absolute inset-x-0 top-0 z-10 flex h-8 items-center gap-1.5 overflow-hidden px-2.5 text-meta font-medium whitespace-nowrap text-fg"
-              :class="item.node.ghost ? 'bg-transparent text-fg-muted' : 'bg-surface-raised'"
-            >
-              <span
-                class="grid size-[18px] shrink-0 place-items-center rounded-[6px]"
-                :class="item.node.ghost ? 'bg-bg' : 'bg-surface'"
-              >
-                <component
-                  :is="item.node.icon"
-                  v-if="item.node.icon"
-                  class="size-3"
-                  :stroke-width="1.5"
-                  aria-hidden="true"
-                />
-              </span>
-              <span class="min-w-0 flex-1 truncate">{{ item.node.title }}</span>
+            <span v-if="item.node.ghost" class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-4 text-center text-fg-muted">
+              <component
+                :is="item.node.icon"
+                v-if="item.node.icon"
+                class="size-5 shrink-0 opacity-80"
+                :stroke-width="1.5"
+                aria-hidden="true"
+              />
+              <span class="max-w-full truncate text-meta font-medium opacity-80">{{ item.node.title }}</span>
             </span>
-            <span v-if="item.node.ghost" class="absolute inset-x-3.5 top-12 grid gap-2.5" aria-hidden="true">
-              <span class="h-2.5 w-4/5 rounded-full bg-surface-inset" />
-              <span class="h-2.5 w-1/2 rounded-full bg-surface-inset" />
-              <span class="h-2.5 w-2/3 rounded-full bg-surface-inset" />
-            </span>
-            <span v-else class="absolute inset-x-0 top-8 bottom-0 block overflow-hidden">
-              <slot name="node" :node="item.node">
-                <span class="flex size-full flex-col gap-1 p-3">
-                  <span class="text-ui text-fg-secondary">{{ item.regionTitle }}</span>
+            <template v-else>
+              <span class="absolute inset-x-0 top-0 z-10 flex h-8 items-center gap-1.5 overflow-hidden bg-surface-raised px-2.5 text-meta font-medium whitespace-nowrap text-fg">
+                <span class="grid size-[18px] shrink-0 place-items-center rounded-[6px] bg-surface">
+                  <component
+                    :is="item.node.icon"
+                    v-if="item.node.icon"
+                    class="size-3"
+                    :stroke-width="1.5"
+                    aria-hidden="true"
+                  />
                 </span>
-              </slot>
-            </span>
+                <span class="min-w-0 flex-1 truncate">{{ item.node.title }}</span>
+              </span>
+              <span class="absolute inset-x-0 top-8 bottom-0 block overflow-hidden">
+                <slot name="node" :node="item.node">
+                  <span class="flex size-full flex-col gap-1 p-3">
+                    <span class="text-ui text-fg-secondary">{{ item.regionTitle }}</span>
+                  </span>
+                </slot>
+              </span>
+            </template>
           </span>
         </button>
       </div>
 
       <svg class="pointer-events-none absolute top-0 left-0 size-px overflow-visible" aria-hidden="true">
         <g
-          v-if="hoveredEdgeView && hoveredEdgeView.edge.label"
-          :transform="`translate(${hoveredEdgeView.mid.x} ${hoveredEdgeView.mid.y}) scale(${inv})`"
+          v-for="edge in visibleEdgeLabels"
+          :key="`label-${edge.uid}`"
+          :transform="`translate(${edge.mid.x} ${edge.mid.y}) scale(${inv})`"
         >
           <rect
-            :x="-(labelWidth(hoveredEdgeView.edge.label) / 2)"
+            :x="-(labelWidth(edge.edge.label ?? '') / 2)"
             y="-11"
-            :width="labelWidth(hoveredEdgeView.edge.label)"
+            :width="labelWidth(edge.edge.label ?? '')"
             height="22"
             rx="11"
             fill="var(--color-surface-raised)"
@@ -735,7 +798,7 @@ defineExpose({
             stroke-width="1"
           />
           <text y="4" text-anchor="middle" font-size="12" fill="var(--color-fg-secondary)" class="font-sans">
-            {{ hoveredEdgeView.edge.label }}
+            {{ edge.edge.label }}
           </text>
         </g>
         <g
@@ -746,16 +809,16 @@ defineExpose({
           <circle
             :cx="badge.dx"
             :cy="badge.dy"
-            r="12"
+            r="9"
             fill="var(--spatial-map-trail, var(--color-accent))"
             stroke="var(--color-bg)"
-            stroke-width="2"
+            stroke-width="1.5"
           />
           <text
             :x="badge.dx"
-            :y="badge.dy + 4"
+            :y="badge.dy + 3.5"
             text-anchor="middle"
-            font-size="12"
+            font-size="10"
             font-weight="600"
             fill="var(--color-accent-fg)"
             class="font-sans"

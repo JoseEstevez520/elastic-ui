@@ -108,7 +108,7 @@ function onKeydown(e: KeyboardEvent) {
     :aria-valuetext="valueText"
     :class="
       cn(
-        'focus-ring relative h-8 w-full touch-none cursor-ew-resize rounded-[var(--radius-md)] select-none',
+        'focus-ring relative h-8 w-full touch-none cursor-ew-resize rounded-[var(--radius-md)] outline-none select-none',
         props.class,
       )
     "

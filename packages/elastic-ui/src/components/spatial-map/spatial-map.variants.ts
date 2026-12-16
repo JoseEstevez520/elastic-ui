@@ -80,12 +80,12 @@ export interface EdgeStyle {
  * so the accent stays for the trail.
  */
 export const spatialEdgeStyles: Record<string, EdgeStyle> = {
-  deeper: { stroke: 'var(--spatial-map-edge, var(--color-fg-muted))', width: 1.8, opacity: 0.7 },
-  beside: { stroke: 'var(--spatial-map-edge, var(--color-fg-muted))', width: 1.8, dash: '7 5', opacity: 0.65 },
-  compare: { stroke: 'var(--spatial-map-edge, var(--color-fg-muted))', width: 1.8, dash: '8 4 2 4', opacity: 0.7 },
-  asked: { stroke: 'var(--spatial-map-edge-quiet, var(--color-fg-faint))', width: 1.1, opacity: 0.55 },
-  ghost: { stroke: 'var(--spatial-map-edge-quiet, var(--color-fg-faint))', width: 1.5, dash: '2 7', opacity: 0.38 },
-  start: { stroke: 'var(--spatial-map-edge-quiet, var(--color-fg-faint))', width: 1.5, opacity: 0.5 },
-  what_if: { stroke: 'var(--spatial-map-edge, var(--color-fg-muted))', width: 1.5, dash: '3 5', opacity: 0.55 },
-  rewrite: { stroke: 'var(--spatial-map-edge, var(--color-fg-muted))', width: 1.5, dash: '3 5', opacity: 0.55 },
+  deeper: { stroke: 'var(--spatial-map-edge, var(--color-fg-faint))', width: 1.25, opacity: 0.5 },
+  beside: { stroke: 'var(--spatial-map-edge, var(--color-fg-faint))', width: 1.25, dash: '6 5', opacity: 0.45 },
+  compare: { stroke: 'var(--spatial-map-edge, var(--color-fg-faint))', width: 1.25, dash: '7 4 2 4', opacity: 0.45 },
+  asked: { stroke: 'var(--spatial-map-edge-quiet, var(--color-fg-faint))', width: 1.1, opacity: 0.35 },
+  ghost: { stroke: 'var(--spatial-map-edge-quiet, var(--color-fg-faint))', width: 1.25, dash: '2 6', opacity: 0.4 },
+  start: { stroke: 'var(--spatial-map-edge-quiet, var(--color-fg-faint))', width: 1.1, opacity: 0.35 },
+  what_if: { stroke: 'var(--spatial-map-edge, var(--color-fg-faint))', width: 1.25, dash: '3 5', opacity: 0.4 },
+  rewrite: { stroke: 'var(--spatial-map-edge, var(--color-fg-faint))', width: 1.25, dash: '3 5', opacity: 0.4 },
 }

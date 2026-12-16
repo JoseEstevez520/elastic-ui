@@ -67,6 +67,23 @@ function gridPlace(
       y: center.y + (row - (rows - 1) / 2) * spacingY + jitterY,
     })
   })
+  // The jitter and uneven last row shift the cluster a little: put its centre back on the region.
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const point of positions.values()) {
+    minX = Math.min(minX, point.x)
+    maxX = Math.max(maxX, point.x)
+    minY = Math.min(minY, point.y)
+    maxY = Math.max(maxY, point.y)
+  }
+  const shiftX = center.x - (minX + maxX) / 2
+  const shiftY = center.y - (minY + maxY) / 2
+  for (const point of positions.values()) {
+    point.x += shiftX
+    point.y += shiftY
+  }
   return positions
 }
 
@@ -163,7 +180,8 @@ export function curveBetween(a: SpatialPoint, b: SpatialPoint, index: number): C
   const dx = b.x - a.x
   const dy = b.y - a.y
   const length = Math.hypot(dx, dy) || 1
-  const bend = (index % 2 ? 1 : -1) * Math.min(length * 0.12, 140)
+  // Long edges cross unrelated regions, so their curvature drops as the distance grows.
+  const bend = (index % 2 ? 1 : -1) * Math.min((length * 0.12) / (1 + length / 700), 90)
   const cx = (a.x + b.x) / 2 - (dy / length) * bend
   const cy = (a.y + b.y) / 2 + (dx / length) * bend
   return {
