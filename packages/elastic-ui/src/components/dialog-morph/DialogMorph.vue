@@ -40,6 +40,10 @@ const props = defineProps<{
   variant?: DialogMorphTriggerVariants['variant']
   /** `icon` for a square button holding only an icon, which then needs an accessible name. */
   size?: DialogMorphTriggerVariants['size']
+  /** Extra classes for the trigger, for a chip or pill that is still the box that opens. */
+  triggerClass?: HTMLAttributes['class']
+  /** The trigger's corner radius in px, when it is not the usual 8 (a pill uses a large value). */
+  triggerRadius?: number | string
   /** Applied to the dialog. */
   class?: HTMLAttributes['class']
 }>()
@@ -52,8 +56,15 @@ const trigger = useTemplateRef<{ $el: HTMLElement }>('trigger')
 const { lifted, returned, settled, hide } = useMorphLift(open, trigger)
 
 const id = useId()
-const triggerClass = computed(() => dialogMorphTriggerVariants({ variant: props.variant, size: props.size }))
-const triggerPaint = computed(() => (props.variant === 'ghost' ? morphGhostTriggerPaint : morphTriggerPaint))
+const triggerClass = computed(() =>
+  cn(dialogMorphTriggerVariants({ variant: props.variant, size: props.size }), props.triggerClass),
+)
+const triggerPaint = computed(() => {
+  const paint = props.variant === 'ghost' ? morphGhostTriggerPaint : morphTriggerPaint
+  if (props.triggerRadius === undefined) return paint
+  const radius = typeof props.triggerRadius === 'number' ? `${props.triggerRadius}px` : props.triggerRadius
+  return { ...paint, borderRadius: radius }
+})
 const portalTo = usePortalTarget()
 
 // While it is open, a change of content (fields that come and go) eases the box's real height, as
