@@ -5,8 +5,10 @@ import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch, type HTML
 import { provideFieldRoom } from '../../composables/useFieldRoom'
 import { useMorphLift } from '../../composables/useMorphLift'
 import { usePortalTarget } from '../../composables/usePortalTarget'
+import { Passthrough } from '../../utils/Passthrough'
 import { cn } from '../../utils/cn'
 import { contentOut, morphCloseTransition, morphTransition, prefersReducedMotion, useReducedMotion } from '../../utils/motion'
+import Tooltip from '../tooltip/Tooltip.vue'
 import {
   dialogMorphBodyClass,
   dialogMorphLabelOutClass,
@@ -38,8 +40,10 @@ const props = defineProps<{
   alert?: boolean
   /** The button's look at rest: `outline` (the default), or `ghost` for a row of quiet actions. */
   variant?: DialogMorphTriggerVariants['variant']
-  /** `icon` for a square button holding only an icon, which then needs an accessible name. */
+  /** `icon` for a square button holding only an icon, which then needs `triggerLabel`. */
   size?: DialogMorphTriggerVariants['size']
+  /** Names an icon-only trigger for screen readers and shows as its tooltip on hover and focus. */
+  triggerLabel?: string
   /** Extra classes for the trigger, for a chip or pill that is still the box that opens. */
   triggerClass?: HTMLAttributes['class']
   /** The trigger's corner radius in px, when it is not the usual 8 (a pill uses a large value). */
@@ -114,30 +118,32 @@ const { room } = provideFieldRoom({
     <LayoutGroup>
       <DialogRoot :open="lifted" @update:open="open = $event">
         <!-- Landing back is faster than leaving (see morphCloseTransition). -->
-        <motion.button
-          v-if="!lifted"
-          ref="trigger"
-          type="button"
-          aria-haspopup="dialog"
-          :layout-id="`${id}-surface`"
-          :layout-dependency="lifted"
-          :transition="{ layout: morphCloseTransition }"
-          :style="triggerPaint"
-          :class="triggerClass"
-          @click="open = true"
-        >
-          <motion.span
-            layout="position"
+        <component v-if="!lifted" :is="triggerLabel ? Tooltip : Passthrough" :content="triggerLabel">
+          <motion.button
+            ref="trigger"
+            type="button"
+            aria-haspopup="dialog"
+            :aria-label="triggerLabel"
+            :layout-id="`${id}-surface`"
             :layout-dependency="lifted"
-            :class="returned && 'animate-[blur-in_0.3s_var(--ease-soft)_0.15s_both] motion-reduce:animate-none'"
+            :transition="{ layout: morphCloseTransition }"
+            :style="triggerPaint"
+            :class="triggerClass"
+            @click="open = true"
           >
-            <slot name="trigger" />
-          </motion.span>
-        </motion.button>
+            <motion.span
+              layout="position"
+              :layout-dependency="lifted"
+              :class="cn('inline-flex items-center justify-center gap-1.5', returned && 'animate-[blur-in_0.3s_var(--ease-soft)_0.15s_both] motion-reduce:animate-none')"
+            >
+              <slot name="trigger" />
+            </motion.span>
+          </motion.button>
+        </component>
         <!-- Holds the button's place while its box is out as the dialog, and lets the label fade
              out right where it was. -->
         <span v-else aria-hidden="true" :class="cn(triggerClass, 'bg-transparent')">
-          <span :class="dialogMorphLabelOutClass"><slot name="trigger" /></span>
+          <span :class="cn('inline-flex items-center justify-center gap-1.5', dialogMorphLabelOutClass)"><slot name="trigger" /></span>
         </span>
 
         <DialogPortal :to="portalTo">

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { Play } from '@lucide/vue'
 import { ref } from 'vue'
 import Button from '../button/Button.vue'
 import Combobox from '../combobox/Combobox.vue'
@@ -263,5 +264,18 @@ export const TwoInstances: Story = {
           <DialogMorphDescription>Returns to its own button.</DialogMorphDescription>
         </DialogMorph>
       </div>`,
+  }),
+}
+
+/** An icon-only trigger: `trigger-label` names it for screen readers and shows on hover. */
+export const IconTrigger: Story = {
+  render: () => ({
+    components: { ...parts, Play },
+    template: `
+      <DialogMorph variant="ghost" size="icon" trigger-radius="9999px" trigger-label="Math and numbers · 1:32">
+        <template #trigger><Play class="size-4" aria-hidden="true" /></template>
+        <DialogMorphTitle>Math and numbers</DialogMorphTitle>
+        <DialogMorphDescription>The tooltip disappears as the button lifts into its dialog.</DialogMorphDescription>
+      </DialogMorph>`,
   }),
 }

@@ -6,6 +6,7 @@ const CLIP = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flow
 const meta = {
   title: 'Content/Video',
   component: Video,
+  args: { src: CLIP },
   parameters: { layout: 'padded' },
 } satisfies Meta<typeof Video>
 
