@@ -58,6 +58,13 @@ export const defaultLabels = {
   addTime: 'Add a time',
   /** TreeDragHandle: its name; keys move the item from the keyboard. */
   moveItem: 'Move',
+  /** SpatialMap: the map itself, its controls, a ghost node and its trail scrubber. */
+  spatialMap: 'Map',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  fitView: 'Fit to view',
+  ghost: 'Not made yet',
+  trail: 'Trail',
   /** IconPicker: its name, what a missing icon says, and the name of the colours. */
   icon: 'Icon',
   noIcon: 'No icon',

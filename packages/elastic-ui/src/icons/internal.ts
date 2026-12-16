@@ -27,6 +27,7 @@ export {
   Play as PlayIcon,
   Plus as PlusIcon,
   RotateCcw as ReplayIcon,
+  Scan as FitIcon,
   Search as SearchIcon,
   TriangleAlert as TriangleAlertIcon,
   Upload as UploadIcon,
