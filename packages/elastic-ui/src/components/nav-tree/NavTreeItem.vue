@@ -37,6 +37,7 @@ const { sidebar, railed, placement } = useNavTreePlacement()
 // computed would keep the first label after the parent hands in a new one.
 const slots = useSlots()
 const label = () => (sidebar ? textOf(slots.default) : undefined)
+const hasActions = computed(() => Boolean(slots.actions) && !railed.value)
 const index = tree.nextIndex()
 
 // In a tree to pick from the item is an option, never a link.
@@ -67,7 +68,7 @@ onBeforeUnmount(() => active.value && group?.holdActive(false))
 </script>
 
 <template>
-  <li :role="tree.selectable.value ? 'none' : undefined">
+  <li :role="tree.selectable.value ? 'none' : undefined" class="group/nav-item relative">
     <!-- In a sidebar folded to its rail only the icon shows; the label comes back as a tooltip. -->
     <component :is="sidebar ? Tooltip : Passthrough" side="right" :disabled="!railed">
       <component
@@ -82,7 +83,7 @@ onBeforeUnmount(() => active.value && group?.holdActive(false))
         :aria-current="active && !tree.selectable.value ? (link ? 'page' : 'true') : undefined"
         data-nav-tree-item
         :data-nav-tree-active="(active && !group?.railedAway.value) || undefined"
-        :class="cn(tree.isStatic.value ? navTreeStaticRowClass : navTreeRowClass, active && 'text-fg', props.class)"
+        :class="cn(tree.isStatic.value ? navTreeStaticRowClass : navTreeRowClass, active && 'text-fg', hasActions && 'min-h-10 pr-10', props.class)"
         @click="!tree.isStatic.value && tree.select(value)"
         @keydown="onKeydown"
       >
@@ -96,5 +97,12 @@ onBeforeUnmount(() => active.value && group?.holdActive(false))
       </component>
       <template #content><slot /></template>
     </component>
+    <!-- Row actions sit beside the link, not inside it: quiet until pointed at or focused. -->
+    <div
+      v-if="hasActions"
+      class="absolute inset-y-0 right-0 flex items-center pr-1 opacity-0 pointer-events-none transition-opacity duration-150 group-hover/nav-item:pointer-events-auto group-hover/nav-item:opacity-100 group-focus-within/nav-item:pointer-events-auto group-focus-within/nav-item:opacity-100 [@media(pointer:coarse)]:pointer-events-auto [@media(pointer:coarse)]:opacity-100"
+    >
+      <slot name="actions" />
+    </div>
   </li>
 </template>

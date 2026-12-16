@@ -10,7 +10,7 @@ import CodeDiff from '../code-diff/CodeDiff.vue'
 import CodeWalkthrough from '../code-walkthrough/CodeWalkthrough.vue'
 import CodeWalkthroughStep from '../code-walkthrough/CodeWalkthroughStep.vue'
 import TerminalReplay from '../terminal-replay/TerminalReplay.vue'
-import { markdown, parseInfo, parseTerminal, slugify, splitDiff, textOf, uniqueSlug, type Token } from './markdown.utils'
+import { markdown, parseInfo, parseTerminal, plainMarkdown, slugify, splitDiff, textOf, uniqueSlug, type Token } from './markdown.utils'
 
 const ALERT = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/
 // A list item opening with `[ ]` or `[x]` is a task, as in GitHub.
@@ -43,12 +43,15 @@ export default defineComponent({
     components: { type: Object as PropType<Record<string, Component>>, default: () => ({}) },
     /** Icons an `agent-replay` fence can name. */
     icons: { type: Object as PropType<Record<string, Component>>, default: () => ({}) },
+    /** Pass raw HTML in the source through. Turn off for untrusted text, so it shows as text. */
+    html: { type: Boolean, default: true },
     as: { type: String, default: 'div' },
     class: { type: [String, Array, Object] as PropType<HTMLAttributes['class']>, default: undefined },
   },
   setup(props) {
     // Registered by `app.use(router)`; without a router, links stay plain.
     const routerLink = getCurrentInstance()?.appContext.components.RouterLink
+    const parser = () => (props.html ? markdown : plainMarkdown)
 
     function link(href: string, children: VNodeChild[]): VNode {
       if (isExternal(href)) return h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, children)
@@ -71,7 +74,7 @@ export default defineComponent({
         else if (token.type === 'code_inline') out().push(h('code', token.content))
         else if (token.type === 'softbreak') out().push('\n')
         else if (token.type === 'hardbreak') out().push(h('br'))
-        else if (token.type === 'html_inline') out().push(h('span', { innerHTML: token.content }))
+        else if (token.type === 'html_inline') out().push(props.html ? h('span', { innerHTML: token.content }) : token.content)
         else if (token.type === 'image')
           out().push(h('img', { src: token.attrGet('src'), alt: token.content, title: token.attrGet('title') ?? undefined, loading: 'lazy', decoding: 'async' }))
         else if (token.nesting === 1) stack.push({ tag: token.tag, href: token.attrGet('href') ?? undefined, children: [] })
@@ -108,7 +111,7 @@ export default defineComponent({
           return h(CodeWalkthrough, null, () =>
             data.steps.map((step) =>
               h(CodeWalkthroughStep, { title: step.title, file: step.file, code: step.code, highlight: step.highlight }, () =>
-                h('div', { class: 'prose text-ui' }, build(markdown.parse(step.text ?? '', {}))),
+                h('div', { class: 'prose text-ui' }, build(parser().parse(step.text ?? '', {}))),
               ),
             ),
           )
@@ -132,7 +135,7 @@ export default defineComponent({
         if (token.type === 'fence') return out().push(fence(token))
         if (token.type === 'code_block') return out().push(h(CodeBlock, { code: token.content.replace(/\n$/, '') }))
         if (token.type === 'hr') return out().push(h('hr'))
-        if (token.type === 'html_block') return out().push(h('div', { innerHTML: token.content }))
+        if (token.type === 'html_block') return out().push(props.html ? h('div', { innerHTML: token.content }) : token.content)
 
         if (token.nesting === 1) {
           const frame: Frame = { token, children: [] }
@@ -184,7 +187,7 @@ export default defineComponent({
       return root
     }
 
-    const content = computed(() => build(markdown.parse(props.source, {})))
+    const content = computed(() => build(parser().parse(props.source, {})))
     return () => h(props.as, { class: cn('prose', props.class) }, content.value)
   },
 })

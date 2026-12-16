@@ -58,6 +58,13 @@ export const defaultLabels = {
   addTime: 'Add a time',
   /** TreeDragHandle: its name; keys move the item from the keyboard. */
   moveItem: 'Move',
+  /** SpatialMap: the map itself, its controls, a ghost node and its trail scrubber. */
+  spatialMap: 'Map',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  fitView: 'Fit to view',
+  ghost: 'Not made yet',
+  trail: 'Trail',
   /** IconPicker: its name, what a missing icon says, and the name of the colours. */
   icon: 'Icon',
   noIcon: 'No icon',
@@ -177,6 +184,18 @@ export const defaultLabels = {
   assistant: 'Assistant',
   expand: 'Expand',
   collapse: 'Collapse',
+  // Quiz: what a picked option says to screen readers.
+  answerRight: 'Right',
+  answerWrong: 'Not this one',
+  /** CodeGaps: its button, its verdict, and a gap's name (`{n}` is its number). */
+  check: 'Check',
+  allRight: 'Right',
+  gap: 'Gap {n}',
+  gapWrong: 'Gap {n} is not right yet',
+  gapsWrong: '{count} gaps are not right yet',
+  /** Order: its verdicts (`{n}` is a place, `{count}` how many). */
+  stepWrong: 'Place {n} is not right yet',
+  stepsWrong: '{count} places are not right yet',
 }
 
 export type Labels = typeof defaultLabels
