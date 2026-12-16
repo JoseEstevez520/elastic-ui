@@ -128,6 +128,32 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 
 /**
+ * `html: false` for untrusted text: raw HTML in the source is shown as text instead of reaching
+ * the page as elements.
+ */
+export const RawHtmlAsText: Story = {
+  args: {
+    html: false,
+    source: [
+      '## A message from a model',
+      '',
+      '**Markdown** still becomes headings, lists and emphasis.',
+      '',
+      '<img src=x onerror=alert(1)>',
+      '',
+      '<script>alert(1)</script>',
+      '',
+      'Inline <b>HTML</b> stays as written.',
+    ].join('\n'),
+  },
+  render: (args) => ({
+    components: { Markdown },
+    setup: () => ({ args }),
+    template: `<div class="mx-auto max-w-2xl px-6 py-16"><Markdown v-bind="args" /></div>`,
+  }),
+}
+
+/**
  * A checklist, as GitHub writes it: each box stands where the bullet would be, a done item steps
  * back to grey, and a long item wraps under its own text. A plain list beside it keeps its bullets.
  */

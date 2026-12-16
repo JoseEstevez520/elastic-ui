@@ -397,6 +397,7 @@ Not a template to fill: a page is composed from what it has to say. What the bes
 ## 14. Writing notes and guides
 
 - **Write Markdown and render it with `Markdown`**: it gives the article its type (Prose) and turns what you write into the parts. No hand-made HTML for code, alerts or tables.
+- **Render untrusted text with `html: false`**: raw HTML in the source shows as text instead of becoming elements, so a model's answer or a student's note cannot inject markup. Leave `html` at its default only for content you trust.
 - Code in fences with its file: ` ```js title="server.js" `. A change as a ` ```diff ` fence. A step-by-step build as a ` ```walkthrough ` fence, a session as ` ```agent-replay `.
 - Asides as GitHub's alerts (`> [!TIP]`), one kind for each thing: note, tip, important, warning, caution. Not two in a row.
 - An arrow in a sentence (`A → B`) is written as the character →: `Markdown` draws it as the library's arrow icon (`inline-arrow`), so it matches the icons. An editor that shows the same text puts `inline-arrow` on it with a decoration.
