@@ -44,7 +44,7 @@ Built on Vue 3, Tailwind CSS v4, [Reka UI](https://reka-ui.com) and [motion-v](h
 | Overlays | Popover, PopoverMorph, Menu, Tooltip, DialogMorph, CommandPalette, Toast, SelectionMenu |
 | Disclosure | Collapsible, Accordion, Tabs, Steps, ExpandableCard |
 | Navigation | Sidebar, NavTree, MorphHeader, Breadcrumbs, TableOfContents, SearchMorph, ScrollIndicator, LanguageSwitch |
-| Content | Card, Badge, Callout, Figure, AnimatedList, DynamicIsland |
+| Content | Card, Badge, Callout, Figure, AnimatedList, DynamicIsland, SpatialMap |
 | Text | TextMorph, StatusText, TruncatedText, Prose, Markdown |
 | Code | CodeBlock, CodeDiff, CodeWalkthrough, TerminalReplay |
 | AI | Chat, ChatMorph, ChatProposal, Aurora, AgentReplay, ImageReveal |

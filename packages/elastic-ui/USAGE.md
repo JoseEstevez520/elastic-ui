@@ -322,6 +322,14 @@ When the question is simpler than a chart's axes, a part of its own answers it:
 - **On a tray, supporting text is `fg-secondary`.** `fg-muted` on the tray tone is 3.99:1 in light, under AA. A fill or a cell drawn on a tray steps further from it than the tray steps from the page; the heat steps start at 55% for that reason.
 - **One thing leads.** Don't start a `StateStrip` playing next to another movement, and keep to one open card in an `ImageRegions` (it does so on its own).
 
+### A map of a session
+
+`SpatialMap` is the zoomable field of an exploration session: `regions` lay out on a soft tonal grid, `nodes` settle inside their region (or keep the `x`/`y` they are given), typed `edges` curve between them and the `trail` draws as a numbered path. The accent stays for the trail; edges, regions and nodes are grey, and unseen regions sit under fog until a real node lands in them.
+
+- Far out, only region names and dots; closer, each node's icon and name; nearer still, the `node` slot draws it as a mini card. Ghost nodes stay faint and half-made; known nodes dim; the current focus stands out.
+- `focus` is the node in focus. Emits `open(id)`, `openGhost(id)` and `compare([a, b])` when two nodes are shift-clicked. Drag to pan, wheel or pinch to zoom, plus `+`, `-`, `0`, the arrow keys and the corner buttons. `prefers-reduced-motion` skips the camera moves.
+- `TrailScrubber` replays the same `trail`: give it `titles` for tooltips and listen to `seek(index)`.
+
 **Written elsewhere** (by a model, by a student), a drawing or a piece is shown so it can do no harm: an SVG with `DiagramImage`, as an image that runs nothing; interactive HTML with `SandboxFrame`, in a frame with no way to the page or the network, as tall as what it holds. Both take the theme's tokens and follow its changes. Never put such markup in the page itself (`v-html`).
 
 The frame hides its outer vertical scrollbar while following the content height; scrollable areas inside the piece keep their own scrolling. If viewport-dependent content grows in a loop, the frame stops resizing and restores outer scrolling.
