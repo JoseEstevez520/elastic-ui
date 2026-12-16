@@ -115,6 +115,33 @@ export const Submenu: Story = {
   }),
 }
 
+/** Opened at the pointer on right-click, or from the keyboard with the context-menu key or Shift+F10. */
+export const Context: Story = {
+  render: () => ({
+    components: parts,
+    setup: () => ({ icons, picked: ref('') }),
+    template: `
+      <div class="flex flex-col items-start gap-3">
+        <Menu context :modal="false">
+          <MenuTrigger
+            as="div"
+            tabindex="0"
+            class="rounded-lg bg-bg-muted px-4 py-6 text-ui text-fg-secondary outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            Right-click here, or focus and press Shift+F10
+          </MenuTrigger>
+          <MenuContent :side-offset="4">
+            <MenuItem :icon="icons.Pencil" @select="picked = 'Rename'">Rename</MenuItem>
+            <MenuItem :icon="icons.Copy" @select="picked = 'Duplicate'">Duplicate</MenuItem>
+            <MenuSeparator />
+            <MenuItem :icon="icons.Trash2" @select="picked = 'Delete'">Delete</MenuItem>
+          </MenuContent>
+        </Menu>
+        <p v-if="picked" class="text-ui text-fg-muted">Picked {{ picked }}.</p>
+      </div>`,
+  }),
+}
+
 // Situations every change has to keep working. See "Situations" in DECISIONS.md.
 
 export const Disabled: Story = {

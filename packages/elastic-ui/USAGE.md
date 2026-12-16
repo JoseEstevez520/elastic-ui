@@ -50,6 +50,18 @@ In a row of quiet actions (a tree, a list's rows, a page's top bar), the trigger
 
 A PopoverMorph near a screen's edge keeps the screen's margin: its box moves sideways as it grows, and it opens upwards when there is no room below. `align` and `side` say where it goes when there is room. On a phone, give a panel that holds a list or a tree `fluid`, on `PopoverMorph` or `PopoverContent`: it fills the width less the margin, rather than floating beside a strip of page. Wider screens keep `--popover-width`.
 
+A right-click menu is `Menu context`: its `MenuTrigger` opens the `MenuContent` at the pointer on right-click, and from the keyboard with the context-menu key or Shift+F10. Its items are the ordinary `MenuItem`s.
+
+```vue
+<Menu context :modal="false">
+  <MenuTrigger as="div" tabindex="0">Right-click here</MenuTrigger>
+  <MenuContent :side-offset="4">
+    <MenuItem :icon="Pencil">Rename</MenuItem>
+    <MenuItem :icon="Trash2">Delete</MenuItem>
+  </MenuContent>
+</Menu>
+```
+
 A trigger's label that can be long (a place's path, a file's name) goes in a `TruncatedText`, on a PopoverMorph with `shrink`: in a row with no room it shrinks with the row and the label is cut short, rather than pushing the row's other parts off the screen.
 
 A tree to pick from is a `NavTree` with `selectable`: its items, and its groups with a `value`, are options rather than links, and every pick emits `select`, the moment to close the panel.
