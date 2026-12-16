@@ -1,7 +1,10 @@
 import MarkdownIt from 'markdown-it'
 
-/** One markdown-it for everything: HTML in the source is passed through, links are made. */
+/** Markdown with raw HTML in the source passed through, for trusted content. Links are made. */
 export const markdown = new MarkdownIt({ html: true, linkify: true })
+
+/** Markdown with raw HTML shown as text, for untrusted content. Links are made. */
+export const plainMarkdown = new MarkdownIt({ html: false, linkify: true })
 
 export type Token = ReturnType<MarkdownIt['parse']>[number]
 

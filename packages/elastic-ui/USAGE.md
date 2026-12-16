@@ -50,6 +50,18 @@ In a row of quiet actions (a tree, a list's rows, a page's top bar), the trigger
 
 A PopoverMorph near a screen's edge keeps the screen's margin: its box moves sideways as it grows, and it opens upwards when there is no room below. `align` and `side` say where it goes when there is room. On a phone, give a panel that holds a list or a tree `fluid`, on `PopoverMorph` or `PopoverContent`: it fills the width less the margin, rather than floating beside a strip of page. Wider screens keep `--popover-width`.
 
+A right-click menu is `Menu context`: its `MenuTrigger` opens the `MenuContent` at the pointer on right-click, and from the keyboard with the context-menu key or Shift+F10. Its items are the ordinary `MenuItem`s.
+
+```vue
+<Menu context :modal="false">
+  <MenuTrigger as="div" tabindex="0">Right-click here</MenuTrigger>
+  <MenuContent :side-offset="4">
+    <MenuItem :icon="Pencil">Rename</MenuItem>
+    <MenuItem :icon="Trash2">Delete</MenuItem>
+  </MenuContent>
+</Menu>
+```
+
 A trigger's label that can be long (a place's path, a file's name) goes in a `TruncatedText`, on a PopoverMorph with `shrink`: in a row with no room it shrinks with the row and the label is cut short, rather than pushing the row's other parts off the screen.
 
 A tree to pick from is a `NavTree` with `selectable`: its items, and its groups with a `value`, are options rather than links, and every pick emits `select`, the moment to close the panel.
@@ -192,6 +204,7 @@ Never hardcode a colour, a duration or a curve. Motion comes from the library's 
 - A field without a visible label gets an `aria-label`; one that needs fixing gets `invalid` and a message linked with `aria-describedby`.
 - `NavTree static` is a tree to look at, as a preview inside a ChatProposal: same look, but rows are not buttons or links, take no focus and show no hover, and groups stay open. `NavTreeItem` and `NavTreeGroup` take `mark="new"` or `"moved"`: a small tinted icon after the label, read out by screen readers with the labels `markNew` and `markMoved` (set them to translate). `NavTreeItem` also takes `count`: a quiet number after the label (`9+` past nine, hidden at 0 or unset) for what is waiting there, like live notes being written; in a folded Sidebar it becomes a dot on the icon, and screen readers hear the real number after the name ("Notes, 2").
 - `Status` takes `compact`: only the ring, for lists and cards where the word is noise. The label shows on hover and focus (with the `reason`, if any) and screen readers still read it.
+- `NavTreeItem` also takes an `actions` slot for quiet row actions beside the link, such as a `ConfirmButton variant="ghost"`: they stay out of sight until the row is pointed at or has focus inside it, and show on touch screens.
 - `NavTree` is bound to the current route with `v-model`, so the active item carries `aria-current`. A tree to pick from takes `selectable` instead of buttons dressed as links: it is announced as a tree, the chosen row selected, and moved through with the arrow keys.
 - Don't take focus away from where the library puts it: into a panel as it opens, back to its trigger as it closes.
 
@@ -322,6 +335,16 @@ When the question is simpler than a chart's axes, a part of its own answers it:
 - **On a tray, supporting text is `fg-secondary`.** `fg-muted` on the tray tone is 3.99:1 in light, under AA. A fill or a cell drawn on a tray steps further from it than the tray steps from the page; the heat steps start at 55% for that reason.
 - **One thing leads.** Don't start a `StateStrip` playing next to another movement, and keep to one open card in an `ImageRegions` (it does so on its own).
 
+### A map of a session
+
+`SpatialMap` is the zoomable field of an exploration session: `regions` lay out on a soft tonal grid, `nodes` settle inside their region (or keep the `x`/`y` they are given), typed `edges` curve between them and the `trail` draws as a numbered path. The accent stays for the trail; edges, regions and nodes are grey, and unseen regions sit under fog until a real node lands in them.
+
+- A node can carry an `offset: { x, y }` relative to its region's centre, each axis from `-1` (one edge) to `1` (the other). The map maps it into its own region box, keeps it inside the blob and nudges nodes apart if two collide. Given both `x` and `y`, those win; with neither, the layout places the node deterministically inside its region.
+
+- Far out, only region names and dots; closer, each node's icon and name; nearer still, the `node` slot draws it as a mini card. Ghost nodes stay faint and half-made; known nodes dim; the current focus stands out.
+- `focus` is the node in focus. Emits `open(id)`, `openGhost(id)` and `compare([a, b])` when two nodes are shift-clicked. Emits `hover(id | null)` when the pointer or keyboard focus enters a node and `null` when it leaves; ghosts included, touch ignored. Drag to pan, wheel or pinch to zoom, plus `+`, `-`, `0`, the arrow keys and the corner buttons. `prefers-reduced-motion` skips the camera moves.
+- `TrailScrubber` replays the same `trail`: give it `titles` for tooltips and listen to `seek(index)`.
+
 **Written elsewhere** (by a model, by a student), a drawing or a piece is shown so it can do no harm: an SVG with `DiagramImage`, as an image that runs nothing; interactive HTML with `SandboxFrame`, in a frame with no way to the page or the network, as tall as what it holds. Both take the theme's tokens and follow its changes. Never put such markup in the page itself (`v-html`).
 
 The frame hides its outer vertical scrollbar while following the content height; scrollable areas inside the piece keep their own scrolling. If viewport-dependent content grows in a loop, the frame stops resizing and restores outer scrolling.
@@ -386,6 +409,7 @@ Not a template to fill: a page is composed from what it has to say. What the bes
 ## 14. Writing notes and guides
 
 - **Write Markdown and render it with `Markdown`**: it gives the article its type (Prose) and turns what you write into the parts. No hand-made HTML for code, alerts or tables.
+- **Render untrusted text with `html: false`**: raw HTML in the source shows as text instead of becoming elements, so a model's answer or a student's note cannot inject markup. Leave `html` at its default only for content you trust.
 - Code in fences with its file: ` ```js title="server.js" `. A change as a ` ```diff ` fence. A step-by-step build as a ` ```walkthrough ` fence, a session as ` ```agent-replay `.
 - Asides as GitHub's alerts (`> [!TIP]`), one kind for each thing: note, tip, important, warning, caution. Not two in a row.
 - An arrow in a sentence (`A → B`) is written as the character →: `Markdown` draws it as the library's arrow icon (`inline-arrow`), so it matches the icons. An editor that shows the same text puts `inline-arrow` on it with a decoration.
