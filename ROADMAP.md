@@ -23,7 +23,7 @@ Released as `v0.3.1`, on npm as `@joseestevez/vue-elastic-ui`. Around sixty publ
 - **Disclosure** — Collapsible, Accordion, Tabs, Steps, ExpandableCard, SheetFlow, DynamicIsland
 - **Navigation** — Sidebar, NavTree, MorphHeader, StickyHeader, PageNav, IconLinks, Breadcrumbs, TableOfContents, TreeDrag, ScrollIndicator, Pagination, PageTransition, SearchMorph, LanguageSwitch
 - **Content** — Card, Badge, Status, FolderIcon, Logo, Marquee, Callout, AnimatedList, Table, DescriptionList, Stat, Chart, RankedList, Heatmap, StateStrip, ImageRegions, ActivityGrid, Empty, Progress, Separator, Avatar, Timeline, Timetable, Diagram & its parts, SandboxFrame
-- **Portfolio** — PageCard, ImageView, Figure, Gallery, Carousel, Glow, Glass, Liquid
+- **Portfolio** — PageCard, ImageView, Figure, Gallery, Carousel, Glow, Glass, Liquid, Video
 - **Text and code** — TextMorph, StatusText, TruncatedText, IconMorph, Prose, Markdown, CodeBlock, CodeDiff, CodeWalkthrough, TerminalReplay
 - **Learning** — Quiz & QuizOption (a question with one right answer, each option with its reason; with a CodeBlock above, a prediction), Sort & SortItem (statements sorted into a few kinds), CodeGaps & CodeGap (code with gaps to type in, inside the project's own CodeBlock), Order (steps to put in order, moved on TreeDrag)
 - **AI** — Chat, ChatMorph, ChatProposal, Aurora, AgentReplay, ImageReveal, ComposeMorph

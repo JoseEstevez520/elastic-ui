@@ -112,6 +112,7 @@ export * from './components/tree-drag'
 export * from './components/toggle'
 export * from './components/tooltip'
 export * from './components/truncated-text'
+export * from './components/video'
 export { useTheme, type Theme } from './composables/useTheme'
 export { useTruncated } from './composables/useTruncated'
 export {
