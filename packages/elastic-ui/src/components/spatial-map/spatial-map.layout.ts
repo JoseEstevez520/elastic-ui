@@ -5,6 +5,10 @@ export const REGION_CELL_H = 560
 export const REGION_GAP = 90
 export const REGION_RX = 378
 export const REGION_RY = 207
+/** How far from a region's centre an offset node may sit, keeping it inside the blob. */
+const OFFSET_INSET = 0.86
+/** Closest two nodes may settle before the layout nudges one away. */
+const NODE_MIN_DISTANCE = 130
 
 export interface RegionPlacement {
   id: string
@@ -87,9 +91,74 @@ function gridPlace(
   return positions
 }
 
+function offsetPoint(region: RegionPlacement, offset: { x: number; y: number }): SpatialPoint {
+  const unit = (value: number) => Math.min(1, Math.max(-1, Number.isFinite(value) ? value : 0))
+  let ox = unit(offset.x)
+  let oy = unit(offset.y)
+  const radius = Math.hypot(ox, oy)
+  // Corners land on the ellipse's edge instead of outside it.
+  if (radius > 1) {
+    ox /= radius
+    oy /= radius
+  }
+  return {
+    x: region.cx + ox * region.rx * OFFSET_INSET,
+    y: region.cy + oy * region.ry * OFFSET_INSET,
+  }
+}
+
+function insideRegion(region: RegionPlacement, point: SpatialPoint): boolean {
+  const dx = (point.x - region.cx) / (region.rx * OFFSET_INSET)
+  const dy = (point.y - region.cy) / (region.ry * OFFSET_INSET)
+  return dx * dx + dy * dy <= 1
+}
+
+/**
+ * Finds a spot near `desired` that keeps clear of the nodes already placed. With a region, the
+ * spot stays inside the blob. Tries a fixed fan of directions, so the result is deterministic.
+ */
+function freeSpot(
+  desired: SpatialPoint,
+  region: RegionPlacement | undefined,
+  taken: Map<string, SpatialPoint>,
+): SpatialPoint {
+  const fits = (point: SpatialPoint) => {
+    if (region && !insideRegion(region, point)) return false
+    for (const other of taken.values()) {
+      if (Math.hypot(other.x - point.x, other.y - point.y) < NODE_MIN_DISTANCE) return false
+    }
+    return true
+  }
+  if (fits(desired)) return desired
+  for (let ring = 1; ring <= 6; ring++) {
+    const radius = NODE_MIN_DISTANCE * ring
+    for (let step = 0; step < 8; step++) {
+      const angle = (step / 8) * Math.PI * 2 + ring * 0.37
+      const candidate = {
+        x: desired.x + Math.cos(angle) * radius,
+        y: desired.y + Math.sin(angle) * radius,
+      }
+      if (fits(candidate)) return candidate
+    }
+  }
+  if (region) {
+    const dx = (desired.x - region.cx) / (region.rx * OFFSET_INSET)
+    const dy = (desired.y - region.cy) / (region.ry * OFFSET_INSET)
+    const length = Math.hypot(dx, dy)
+    if (length > 1) {
+      return {
+        x: region.cx + (dx / length) * region.rx * OFFSET_INSET,
+        y: region.cy + (dy / length) * region.ry * OFFSET_INSET,
+      }
+    }
+  }
+  return desired
+}
+
 /**
  * Places regions on a grid and nodes inside their region, all from the data alone: the same
- * regions and nodes always give the same map. Nodes with both x and y keep their position.
+ * regions and nodes always give the same map. Nodes with both x and y keep their position;
+ * nodes with an offset sit relative to their region's centre; the rest settle inside their region.
  */
 export function layoutSpatialMap(regions: SpatialRegion[], nodes: SpatialNode[]): SpatialLayout {
   const cols = Math.max(1, Math.ceil(Math.sqrt(Math.max(1, regions.length))))
@@ -113,6 +182,7 @@ export function layoutSpatialMap(regions: SpatialRegion[], nodes: SpatialNode[])
 
   const positions = new Map<string, SpatialPoint>()
   const byRegion = new Map<string, string[]>()
+  const offsetNodes = new Map<string, { offset: { x: number; y: number }; region: string }>()
   const unplaced: string[] = []
   for (const node of nodes) {
     if (
@@ -126,20 +196,45 @@ export function layoutSpatialMap(regions: SpatialRegion[], nodes: SpatialNode[])
     }
     if (regionById.has(node.region)) {
       const ids = byRegion.get(node.region) ?? []
-      ids.push(node.id)
+      if (
+        node.offset &&
+        typeof node.offset.x === 'number' &&
+        typeof node.offset.y === 'number' &&
+        Number.isFinite(node.offset.x) &&
+        Number.isFinite(node.offset.y)
+      ) {
+        offsetNodes.set(node.id, { offset: node.offset, region: node.region })
+        ids.push(node.id)
+      } else {
+        ids.push(node.id)
+      }
       byRegion.set(node.region, ids)
     } else {
       unplaced.push(node.id)
     }
   }
+  // Offsets first, so grid placement works around where they were asked to be.
+  const offsetIds = [...offsetNodes.keys()].sort((a, b) => a.localeCompare(b))
+  for (const id of offsetIds) {
+    const { offset, region: regionId } = offsetNodes.get(id)!
+    const region = regionById.get(regionId)!
+    const desired = offsetPoint(region, offset)
+    positions.set(id, freeSpot(desired, region, positions))
+  }
   for (const [regionId, ids] of byRegion) {
     const region = regionById.get(regionId)!
-    const placed = gridPlace(ids, { x: region.cx, y: region.cy }, region.rx * 1.35, region.ry * 1.35, 4)
-    for (const [id, point] of placed) positions.set(id, point)
+    const gridIds = ids.filter((id) => !offsetNodes.has(id))
+    if (!gridIds.length) continue
+    const placed = gridPlace(gridIds, { x: region.cx, y: region.cy }, region.rx * 1.35, region.ry * 1.35, 4)
+    const sorted = [...placed.keys()].sort((a, b) => a.localeCompare(b))
+    for (const id of sorted) {
+      const desired = placed.get(id)!
+      positions.set(id, freeSpot(desired, undefined, positions))
+    }
   }
   if (unplaced.length) {
     const placed = gridPlace(unplaced, { x: 0, y: 0 }, 720, 420, 3)
-    for (const [id, point] of placed) positions.set(id, point)
+    for (const [id, point] of placed) positions.set(id, freeSpot(point, undefined, positions))
   }
 
   let x0 = Infinity

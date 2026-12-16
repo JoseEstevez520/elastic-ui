@@ -327,6 +327,8 @@ When the question is simpler than a chart's axes, a part of its own answers it:
 
 `SpatialMap` is the zoomable field of an exploration session: `regions` lay out on a soft tonal grid, `nodes` settle inside their region (or keep the `x`/`y` they are given), typed `edges` curve between them and the `trail` draws as a numbered path. The accent stays for the trail; edges, regions and nodes are grey, and unseen regions sit under fog until a real node lands in them.
 
+- A node can carry an `offset: { x, y }` relative to its region's centre, each axis from `-1` (one edge) to `1` (the other). The map maps it into its own region box, keeps it inside the blob and nudges nodes apart if two collide. Given both `x` and `y`, those win; with neither, the layout places the node deterministically inside its region.
+
 - Far out, only region names and dots; closer, each node's icon and name; nearer still, the `node` slot draws it as a mini card. Ghost nodes stay faint and half-made; known nodes dim; the current focus stands out.
 - `focus` is the node in focus. Emits `open(id)`, `openGhost(id)` and `compare([a, b])` when two nodes are shift-clicked. Drag to pan, wheel or pinch to zoom, plus `+`, `-`, `0`, the arrow keys and the corner buttons. `prefers-reduced-motion` skips the camera moves.
 - `TrailScrubber` replays the same `trail`: give it `titles` for tooltips and listen to `seek(index)`.

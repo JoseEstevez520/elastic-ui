@@ -27,6 +27,11 @@ export interface SpatialNode {
   /** Explicit world position. Without both x and y, the node is placed inside its region. */
   x?: number
   y?: number
+  /**
+   * Position relative to the node's region: each axis runs from -1 (the region's edge) to 1
+   * (the opposite edge). The map places it inside its own region box. Ignored when x and y are given.
+   */
+  offset?: { x: number; y: number }
   /** Marked as already known: dimmed, so what is new reads first. */
   known?: boolean
   /** A faint, half-made node for a near topic not seen yet. */

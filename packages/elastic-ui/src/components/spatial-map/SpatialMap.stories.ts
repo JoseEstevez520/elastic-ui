@@ -109,6 +109,25 @@ export const ExplicitPositions: Story = {
   },
 }
 
+/** An offset places a node relative to its region's centre: -1 and 1 are the region's edges. */
+export const RelativeOffset: Story = {
+  args: {
+    regions: NEUROSCIENCE_REGIONS.slice(0, 3),
+    nodes: [
+      { id: 'a', title: 'Dendrite', icon: NEUROSCIENCE_NODES[3]!.icon, region: 'cells', offset: { x: -0.8, y: -0.5 }, current: true },
+      { id: 'b', title: 'Axon', icon: NEUROSCIENCE_NODES[4]!.icon, region: 'cells', offset: { x: 0.8, y: 0.5 } },
+      { id: 'c', title: 'Ion channel', icon: NEUROSCIENCE_NODES[6]!.icon, region: 'molecules', offset: { x: 0, y: 0 } },
+      { id: 'd', title: 'Receptor', icon: NEUROSCIENCE_NODES[7]!.icon, region: 'molecules' },
+    ],
+    edges: [
+      { from: 'a', to: 'b', kind: 'deeper', label: 'sends to' },
+      { from: 'c', to: 'd', kind: 'beside' },
+    ],
+    trail: ['a', 'b'],
+    focus: 'a',
+  },
+}
+
 /** The scrubber that replays the trail, emitting `seek(index)`. */
 export const Scrubber: Story = {
   render: () => ({
