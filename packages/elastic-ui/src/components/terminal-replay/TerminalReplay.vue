@@ -118,6 +118,7 @@ const typing = (i: number) => i === row.value && playing.value
     ><code class="block min-w-fit"><div
       v-for="(r, i) in rows"
       :key="i"
+      :data-terminal-entry="r.entry"
       :class="[
         'min-h-[1lh] whitespace-pre',
         r.kind === 'comment' && 'text-fg-muted',

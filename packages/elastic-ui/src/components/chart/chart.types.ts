@@ -30,3 +30,15 @@ export interface ChartAxis {
   /** Writes a value of this axis, for ticks and readouts alike. */
   format?: (value: number) => string
 }
+
+/** What a click or Enter on a chart selected: a bar, a point or a whole x position. */
+export interface ChartPick {
+  kind: 'bar' | 'point' | 'position'
+  locator: string
+  label: string
+  text: string
+  seriesIndex?: number
+  pointIndex?: number
+  x?: number | string
+  y?: number
+}

@@ -4,7 +4,7 @@ import { cn } from '../../utils/cn'
 import { labelFor, useLabels } from '../../utils/labels'
 import { placeLabels, type Box, type LabelRequest } from './chart.labels'
 import { formatTick, formatValue, numericScale, type NumericScale } from './chart.scale'
-import type { ChartAxis, ChartPoint, ChartSeries, ChartVariant } from './chart.types'
+import type { ChartAxis, ChartPick, ChartPoint, ChartSeries, ChartVariant } from './chart.types'
 import { seriesColor, SURFACE } from './chart.variants'
 import ChartLegend from './ChartLegend.vue'
 import ChartTable from './ChartTable.vue'
@@ -34,10 +34,13 @@ const props = withDefaults(
     /** The drawing's height in pixels, axes included. */
     height?: number
     keysLabel?: string
+    /** The locator of a picked bar/point/position (`bar:0:1`, `point:0:2`, `position:1`), to mark it. */
+    picked?: string | null
     class?: HTMLAttributes['class']
   }>(),
   { variant: 'line', height: 280, keysLabel: labelFor('chartKeys') },
 )
+const emit = defineEmits<{ pick: [detail: ChartPick, event: MouseEvent | KeyboardEvent] }>()
 
 const FONT = 12
 const MARKER = 4
@@ -156,10 +159,11 @@ interface Mark extends ChartPoint {
   px: number
   py: number
   series: number
+  index: number
 }
 const drawn = computed(() =>
   props.series.map((s, i) => {
-    let points: Mark[] = s.points.filter(valid).map((p) => ({ ...p, px: xOf(p.x), py: yScale.value(p.y), series: i }))
+    let points: Mark[] = s.points.filter(valid).map((p, index) => ({ ...p, px: xOf(p.x), py: yScale.value(p.y), series: i, index }))
     if (props.variant === 'line' && !categorical.value) points = points.sort((a, b) => a.px - b.px)
     return { name: s.name, color: colors.value[i]!, points }
   }),
@@ -183,7 +187,7 @@ const bars = computed(() => {
   return drawn.value.flatMap((s, j) =>
     s.points.map((p) => {
       const x = p.px - group / 2 + j * (thick + GAP)
-      return { ...p, x, width: thick, color: s.color, d: barPath(x, thick, baseline.value, p.py) }
+      return { ...p, dataX: p.x, x, width: thick, color: s.color, d: barPath(x, thick, baseline.value, p.py) }
     }),
   )
 })
@@ -309,6 +313,7 @@ function onPointer(e: PointerEvent) {
 function onKeydown(e: KeyboardEvent) {
   const n = count.value
   if (!n) return
+  if (e.key === 'Enter' || e.key === ' ') return pickActive(e)
   const now = active.value
   const next: Record<string, number | null> = {
     ArrowRight: now === null ? 0 : Math.min(n - 1, now + 1),
@@ -323,6 +328,122 @@ function onKeydown(e: KeyboardEvent) {
   e.preventDefault()
   active.value = next[e.key]!
 }
+
+function detailForBar(b: (typeof bars.value)[number]): ChartPick {
+  const series = drawn.value[b.series]
+  const name = series?.name ?? ''
+  return {
+    kind: 'bar',
+    locator: `bar:${b.series}:${b.index}`,
+    label: b.label || `${name} ${readX(b.dataX)}`.trim(),
+    text: `${name ? `${name} · ` : ''}${readX(b.dataX)}: ${readY(b.y)}`,
+    seriesIndex: b.series,
+    pointIndex: b.index,
+    x: b.dataX,
+    y: b.y,
+  }
+}
+function detailForPoint(p: Mark): ChartPick {
+  const series = drawn.value[p.series]
+  const name = series?.name ?? ''
+  return {
+    kind: 'point',
+    locator: `point:${p.series}:${p.index}`,
+    label: p.label || `${name} ${readY(p.y)}`.trim(),
+    text: `${name ? `${name} · ` : ''}${readX(p.x)}: ${readY(p.y)}`,
+    seriesIndex: p.series,
+    pointIndex: p.index,
+    x: p.x,
+    y: p.y,
+  }
+}
+function detailForPosition(index: number): ChartPick | null {
+  const pos = positions.value[index]
+  if (!pos) return null
+  const at = drawn.value.flatMap((s, seriesIndex) =>
+    s.points.filter((p) => p.x === pos.key).map((p) => ({ ...p, seriesName: s.name, seriesIndex })),
+  )
+  const text = at
+    .map((p) => `${p.seriesName ? `${p.seriesName} ` : ''}${readY(p.y)}`)
+    .join(' · ')
+  const first = at[0]
+  return {
+    kind: 'position',
+    locator: `position:${index}`,
+    label: readX(pos.key),
+    text: text || readX(pos.key),
+    seriesIndex: first?.seriesIndex,
+    pointIndex: first?.index,
+    x: pos.key,
+    y: first?.y,
+  }
+}
+function pickDetailAt(e: MouseEvent): ChartPick | null {
+  if (!plot.value) return null
+  const rect = plot.value.getBoundingClientRect()
+  const mx = e.clientX - rect.left
+  const my = e.clientY - rect.top
+  if (props.variant === 'bars') {
+    let best: (typeof bars.value)[number] | null = null
+    let bestDistance = Infinity
+    for (const b of bars.value) {
+      const x0 = b.x
+      const x1 = b.x + b.width
+      const y0 = Math.min(b.py, baseline.value)
+      const y1 = Math.max(b.py, baseline.value)
+      const dx = mx < x0 ? x0 - mx : mx > x1 ? mx - x1 : 0
+      const dy = my < y0 ? y0 - my : my > y1 ? my - y1 : 0
+      const distance = Math.hypot(dx, dy)
+      if (distance <= 10 && distance < bestDistance) {
+        best = b
+        bestDistance = distance
+      }
+    }
+    return best ? detailForBar(best) : null
+  }
+  if (props.variant === 'points') {
+    const index = pointAt(e as PointerEvent)
+    const p = index === null ? null : loose.value[index]
+    return p ? detailForPoint(p) : null
+  }
+  let nearest: Mark | null = null
+  let distance = 24
+  for (const s of drawn.value) {
+    for (const p of s.points) {
+      const d = Math.hypot(p.px - mx, p.py - my)
+      if (d < distance) {
+        distance = d
+        nearest = p
+      }
+    }
+  }
+  if (nearest) return detailForPoint(nearest)
+  const index = pointAt(e as PointerEvent)
+  return index === null ? null : detailForPosition(index)
+}
+function onPick(e: MouseEvent) {
+  const detail = pickDetailAt(e)
+  if (detail) emit('pick', detail, e)
+}
+function pickActive(e: KeyboardEvent) {
+  if (!count.value) return
+  const index = active.value ?? 0
+  const detail =
+    props.variant === 'points'
+      ? loose.value[index]
+        ? detailForPoint(loose.value[index]!)
+        : null
+      : detailForPosition(index)
+  if (!detail) return
+  e.preventDefault()
+  active.value = index
+  emit('pick', detail, e)
+}
+const pickedPosition = computed(() => {
+  const match = /^position:(\d+)$/.exec(String(props.picked || ''))
+  return match ? Number(match[1]) : null
+})
+const pickedKey = (kind: string, series: number, point: number) => `${kind}:${series}:${point}`
 
 // Beside what it reads, on the side with more room, never over it.
 const tooltipStyle = computed(() => {
@@ -379,6 +500,7 @@ const readoutId = `chart-${useId()}`
       :aria-describedby="readoutId"
       @pointermove="onPointer"
       @pointerdown="onPointer"
+      @click="onPick"
       @pointerleave="active = null"
       @keydown="onKeydown"
       @blur="active = null"
@@ -410,13 +532,34 @@ const readoutId = `chart-${useId()}`
           stroke="var(--color-border-strong)"
           stroke-width="1"
         />
+        <line
+          v-if="pickedPosition !== null && positions[pickedPosition] && variant === 'line'"
+          :x1="positions[pickedPosition]!.px"
+          :x2="positions[pickedPosition]!.px"
+          :y1="top"
+          :y2="bottom"
+          stroke="var(--color-fg)"
+          stroke-width="1.5"
+          stroke-dasharray="3 3"
+          data-picked="true"
+        />
 
         <g v-if="variant === 'bars'">
           <path
             v-for="(b, i) in bars"
             :key="i"
             :d="b.d"
-            :style="{ fill: b.color, opacity: readout && !readout.points.some((p) => p.px === b.px) ? 0.4 : 1 }"
+            :data-chart-part="'bar'"
+            :data-chart-locator="pickedKey('bar', b.series, b.index)"
+            :data-chart-label="b.label || `${drawn[b.series]?.name ?? ''} ${readX(b.dataX)}`.trim()"
+            :data-chart-text="`${drawn[b.series]?.name ? `${drawn[b.series]?.name} · ` : ''}${readX(b.dataX)}: ${readY(b.y)}`"
+            :data-picked="picked === pickedKey('bar', b.series, b.index) || undefined"
+            :style="{
+              fill: b.color,
+              opacity: readout && !readout.points.some((p) => p.px === b.px) ? 0.4 : 1,
+              stroke: picked === pickedKey('bar', b.series, b.index) ? 'var(--color-fg)' : undefined,
+              strokeWidth: picked === pickedKey('bar', b.series, b.index) ? 1.5 : undefined,
+            }"
           />
         </g>
         <g v-else>
@@ -430,15 +573,23 @@ const readoutId = `chart-${useId()}`
             stroke-linecap="round"
             stroke-linejoin="round"
           />
-          <template v-for="s in drawn" :key="`m${s.name}`">
+          <template v-for="(s, si) in drawn" :key="`m${s.name}`">
             <circle
-              v-for="(p, i) in markers ? s.points : []"
-              :key="i"
+              v-for="p in markers ? s.points : []"
+              :key="p.index"
               :cx="p.px"
               :cy="p.py"
-              :r="MARKER"
+              :r="picked === pickedKey('point', si, p.index) ? MARKER + 2 : MARKER"
+              :data-chart-part="'point'"
+              :data-chart-locator="pickedKey('point', si, p.index)"
+              :data-chart-label="p.label || `${s.name} ${readY(p.y)}`.trim()"
+              :data-chart-text="`${s.name ? `${s.name} · ` : ''}${readX(p.x)}: ${readY(p.y)}`"
+              :data-picked="picked === pickedKey('point', si, p.index) || undefined"
               :stroke-width="RING"
-              :style="{ fill: s.color, stroke: SURFACE }"
+              :style="{
+                fill: s.color,
+                stroke: picked === pickedKey('point', si, p.index) ? 'var(--color-fg)' : SURFACE,
+              }"
             />
           </template>
           <!-- What is being read stands out: a larger dot. -->

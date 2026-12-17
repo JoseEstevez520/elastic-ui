@@ -34,7 +34,7 @@ Where there is a morphing version, use it. The library's personality is things t
 
 Fields that open (Select, Combobox, DatePicker) grow out of themselves: their outline stretches down to hold the list or the month, and folds back once something is picked. Give them their width on the part itself (`<Select class="w-56">`), since it draws the outline; in a `Field` they fill it. In a DialogMorph, a Sheet or a PopoverMorph the box makes room for the open field on its own; don't put them in a box of your own that clips (`overflow-hidden`, `overflow-auto`), which would cut the list off.
 
-In a row of quiet actions (a tree, a list's rows, a page's top bar), the triggers go ghost so nothing stands out at rest: `Button variant="ghost" size="icon"`, `DialogMorph variant="ghost" size="icon"`, `Sheet variant="ghost" size="icon" trigger-label="..."`, `PopoverMorph variant="ghost"` (`size="sm"` beside small Buttons, `size="icon"` for an icon alone), `ActionButton variant="ghost" size="icon"` and `ConfirmButton variant="ghost"` look alike until one is pressed.
+In a row of quiet actions (a tree, a list's rows, a page's top bar), the triggers go ghost so nothing stands out at rest: `Button variant="ghost" size="icon"`, `DialogMorph variant="ghost" size="icon" trigger-label="..."`, `Sheet variant="ghost" size="icon" trigger-label="..."`, `PopoverMorph variant="ghost"` (`size="sm"` beside small Buttons, `size="icon"` for an icon alone), `ActionButton variant="ghost" size="icon"` and `ConfirmButton variant="ghost"` look alike until one is pressed.
 
 ```vue
 <ActionButton
@@ -50,6 +50,18 @@ In a row of quiet actions (a tree, a list's rows, a page's top bar), the trigger
 ```
 
 A PopoverMorph near a screen's edge keeps the screen's margin: its box moves sideways as it grows, and it opens upwards when there is no room below. `align` and `side` say where it goes when there is room. On a phone, give a panel that holds a list or a tree `fluid`, on `PopoverMorph` or `PopoverContent`: it fills the width less the margin, rather than floating beside a strip of page. Wider screens keep `--popover-width`.
+
+A right-click menu is `Menu context`: its `MenuTrigger` opens the `MenuContent` at the pointer on right-click, and from the keyboard with the context-menu key or Shift+F10. Its items are the ordinary `MenuItem`s.
+
+```vue
+<Menu context :modal="false">
+  <MenuTrigger as="div" tabindex="0">Right-click here</MenuTrigger>
+  <MenuContent :side-offset="4">
+    <MenuItem :icon="Pencil">Rename</MenuItem>
+    <MenuItem :icon="Trash2">Delete</MenuItem>
+  </MenuContent>
+</Menu>
+```
 
 A trigger's label that can be long (a place's path, a file's name) goes in a `TruncatedText`, on a PopoverMorph with `shrink`: in a row with no room it shrinks with the row and the label is cut short, rather than pushing the row's other parts off the screen.
 
@@ -295,6 +307,7 @@ Most ideas are pieces that fit together or a flow, and are composed rather than 
 - **Name only the points the text talks about.** A `label` on a point is written by it when it fits and left to the tooltip when it would collide. A name on every point is noise.
 - **One y axis.** Two measures with different units are two charts.
 - **Say what it shows** in `label`, as a sentence with the conclusion: it is the name screen readers hear, and the caption of the table they get.
+- **Picking a mark.** A click or Enter on a bar, point or x position emits `pick` with its `locator` (`bar:series:point`, `point:series:point`, `position:index`), a readable `label` and `text`, and the DOM event. Pass `picked` with one of those locators to mark it on the drawing.
 
 ```vue
 <Chart
