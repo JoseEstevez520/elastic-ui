@@ -60,6 +60,8 @@ export const defaultLabels = {
   moveItem: 'Move',
   /** SpatialMap: the map itself, its controls, a ghost node and its trail scrubber. */
   spatialMap: 'Map',
+  mindMap: 'Map',
+  mindMapOpen: 'Open',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   fitView: 'Fit to view',

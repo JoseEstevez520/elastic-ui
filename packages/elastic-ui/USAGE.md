@@ -337,7 +337,15 @@ When the question is simpler than a chart's axes, a part of its own answers it:
 - **On a tray, supporting text is `fg-secondary`.** `fg-muted` on the tray tone is 3.99:1 in light, under AA. A fill or a cell drawn on a tray steps further from it than the tray steps from the page; the heat steps start at 55% for that reason.
 - **One thing leads.** Don't start a `StateStrip` playing next to another movement, and keep to one open card in an `ImageRegions` (it does so on its own).
 
+### Images, figures and a mind map
+
+- `ImageParts`: a real image with its parts listed as buttons under it (no markers placed on an unknown picture), one sentence open at a time, caption and credit below. The image loads lazily with a soft tray; pass `src`, `alt`, `parts` (`{ title, text }`), `caption`, `credit`, `creditHref` and optionally `v-model:selected`.
+- `ImageCards`: a grid of real image cards (`{ image, alt, title, text, credit, href }`) with lazy images, titles, captions and credits; `columns` is 2 (default) or 3 on wide screens, one on a phone.
+- `KeyFigures`: a short row of key figures (`{ value, label, note }`) in flat tonal tiles, one to three columns; no shadows or coloured side stripes.
+
 ### A map of a session
+
+`MindMap` is the ordered map of a session: the topic in the centre, its areas around it, and each area's leaves (views seen and ghosts). `areas` holds `{ id, title, icon?, nodes }`, `nodes` hold `{ id, title, icon?, ghost?, known?, current?, summary?, trail? }`, and `relations` holds `{ from, to, label? }`. Press an area to fold or unfold it; relations stay hidden until a leaf is selected, then only that leaf's relations are drawn. Press a leaf to select it and open it from the bar (or double-click); Shift-click two leaves emits `compare([a, b])`, and ghost hover/focus emits `hover(id | null)`. Long names wrap, many nodes scroll inside the map, narrow screens stack in one column, and the map uses flat tones only: no shadows, blur or coloured side stripes.
 
 `SpatialMap` is the zoomable field of an exploration session: `regions` lay out on a soft tonal grid, `nodes` settle inside their region (or keep the `x`/`y` they are given), typed `edges` curve between them and the `trail` draws as a numbered path. The accent stays for the trail; edges, regions and nodes are grey, every node keeps its name visible, and unseen regions are quieter until a real node lands in them. No blurred regions or shadows: the map stays flat and readable.
 
