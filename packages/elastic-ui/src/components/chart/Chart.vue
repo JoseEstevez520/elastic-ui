@@ -596,6 +596,7 @@ const readoutId = `chart-${useId()}`
           <circle
             v-for="(p, i) in readout?.points ?? []"
             :key="`a${i}`"
+            class="pointer-events-none"
             :cx="p.px"
             :cy="p.py"
             :r="MARKER + 1.5"
