@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, useTemplateRef, watch, type HTMLAttributes } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch, type HTMLAttributes } from 'vue'
 import { cn } from '../../utils/cn'
 import { useLabels } from '../../utils/labels'
 import { prefersReducedMotion } from '../../utils/motion'
@@ -49,8 +49,6 @@ defineSlots<{
 
 const labels = useLabels()
 const stage = useTemplateRef<HTMLElement>('stage')
-const blurId = `spatial-map-blur-${useId()}`
-
 const MIN_ZOOM = 0.2
 const MAX_ZOOM = 3.5
 
@@ -596,26 +594,6 @@ defineExpose({
     @keydown="onKeydown"
   >
     <div class="pointer-events-none absolute top-0 left-0 origin-top-left will-change-transform" :style="worldStyle">
-      <svg class="pointer-events-none absolute top-0 left-0 size-px overflow-visible" aria-hidden="true">
-        <defs>
-          <filter :id="blurId" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur :stdDeviation="32" />
-          </filter>
-        </defs>
-        <ellipse
-          v-for="(region, index) in regionViews"
-          :key="`blob-${region.id}`"
-          :cx="region.cx"
-          :cy="region.cy"
-          :rx="region.rx"
-          :ry="region.ry"
-          :fill="index % 2 ? 'var(--color-bg-inset)' : 'var(--color-bg-muted)'"
-          :filter="`url(#${blurId})`"
-          class="transition-opacity duration-500 ease-soft motion-reduce:transition-none"
-          :style="{ opacity: region.seen ? 0.9 : 0.34 }"
-        />
-      </svg>
-
       <div
         v-for="region in regionViews"
         :key="`label-${region.id}`"

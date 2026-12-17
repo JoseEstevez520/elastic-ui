@@ -66,7 +66,9 @@ onBeforeUnmount(() => {
     :inert="sidebar.bare.value"
     :class="
       cn(
-        'sticky top-0 z-30 flex items-center gap-3 px-4',
+        'z-30 flex items-center gap-3 px-4',
+        // While folded away it scrolls with the page instead of staying as an invisible sticky band.
+        sidebar.bare.value ? 'relative' : 'sticky top-0',
         'bg-[color:var(--page-header-bg,var(--color-bg))] motion-reduce:transition-none',
         // Clipped only while folded: open, a menu or a popover in it opens past its bottom edge.
         keepRoom
