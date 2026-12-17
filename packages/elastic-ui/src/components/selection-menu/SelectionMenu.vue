@@ -99,10 +99,16 @@ function onKeyup(event: KeyboardEvent) {
   if (event.key === 'Shift') take()
 }
 useEventListener<KeyboardEvent>(() => document, 'keyup', onKeyup)
+
+// A secondary click keeps the selection; it must not take it again (or close a context menu).
+function onPointerUp(event: PointerEvent) {
+  if (event.button !== 0) return
+  take()
+}
 </script>
 
 <template>
-  <div ref="root" :aria-label="label" :class="cn('relative', props.class)" @pointerup="take">
+  <div ref="root" :aria-label="label" :class="cn('relative', props.class)" @pointerup="onPointerUp">
     <slot />
   </div>
 
