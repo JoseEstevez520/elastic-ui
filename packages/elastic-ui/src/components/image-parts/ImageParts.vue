@@ -8,7 +8,7 @@ import type { ImagePart } from './image-parts.types'
  * A real image with its parts listed as buttons under it: no markers are placed on the picture,
  * because the app does not know where an arbitrary image's parts are. Pressing a part selects it
  * and shows its sentence; one part is open at a time. The image loads lazily, with a soft tray
- * while it arrives, so it never holds up the content around it. Credit and caption sit under it.
+ * while it arrives, then takes the picture's own proportions, so it never holds up the content around it. Credit and caption sit under it.
  */
 const props = withDefaults(
   defineProps<{
@@ -30,14 +30,23 @@ const props = withDefaults(
 const selected = defineModel<number | null>('selected', { default: null })
 const loaded = ref(false)
 const failed = ref(false)
+/** The picture's own proportions once it has arrived, so it fills the tray without grey bars. */
+const ratio = ref(4 / 3)
 
 watch(
   () => props.src,
   () => {
     loaded.value = false
     failed.value = false
+    ratio.value = 4 / 3
   },
 )
+
+function onLoad(event: Event) {
+  const img = event.target as HTMLImageElement
+  loaded.value = true
+  if (img.naturalWidth && img.naturalHeight) ratio.value = Math.min(2, Math.max(0.8, img.naturalWidth / img.naturalHeight))
+}
 
 function toggle(index: number) {
   selected.value = selected.value === index ? null : index
@@ -53,9 +62,10 @@ function toggle(index: number) {
         :alt="alt"
         loading="lazy"
         decoding="async"
-        class="aspect-[4/3] w-full object-contain"
+        class="w-full object-contain"
         :class="!loaded && 'opacity-0'"
-        @load="loaded = true"
+        :style="{ aspectRatio: ratio }"
+        @load="onLoad"
         @error="failed = true"
       />
       <div

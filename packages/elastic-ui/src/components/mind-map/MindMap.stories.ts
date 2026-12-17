@@ -99,7 +99,7 @@ export const LongTitles: Story = {
   },
 }
 
-/** Narrow screens stack the topic and areas in one column, still readable and scrollable. */
+/** Narrow screens become a tree in one column; a related leaf names its relation instead of drawing a line. */
 export const Narrow: Story = {
   parameters: { viewport: { defaultViewport: 'mobile1' } },
   decorators: [() => ({ template: '<div class="h-[34rem] w-[360px] max-w-full"><story /></div>' })],
