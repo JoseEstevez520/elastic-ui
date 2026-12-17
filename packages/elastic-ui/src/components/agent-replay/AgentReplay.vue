@@ -256,8 +256,8 @@ const controlClass =
       class="flex h-[24rem] flex-col rounded-[var(--agent-replay-radius,1.75rem)] border border-[color:var(--color-border)] sm:h-[32rem]"
     >
       <ChatThread class="[mask-image:linear-gradient(to_bottom,transparent,#000_2rem)]">
-        <ChatMessage v-if="shown > 0 && prompt" role="user">{{ prompt.text }}</ChatMessage>
-        <ChatMessage v-if="replying" role="assistant" :text="answer?.kind === 'answer' ? answer.text : ''" :streaming="!answer || answering">
+        <ChatMessage v-if="shown > 0 && prompt" role="user" data-agent-part="prompt">{{ prompt.text }}</ChatMessage>
+        <ChatMessage v-if="replying" role="assistant" data-agent-part="answer" :text="answer?.kind === 'answer' ? answer.text : ''" :streaming="!answer || answering">
           <template v-if="steps.length" #before>
             <template v-for="step in steps" :key="step.i">
               <ChatTool
@@ -265,6 +265,7 @@ const controlClass =
                 :state="step.state"
                 :icon="step.event.icon"
                 :open="isOpen(step)"
+                :data-agent-part="`step:${step.i}`"
                 @update:open="setOpen(step.i, $event)"
               >
                 <!-- A subagent's own session: its steps on a thread, and what it hands back. -->
